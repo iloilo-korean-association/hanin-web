@@ -38,16 +38,6 @@ export const metadata: Metadata = {
   },
 };
 
-/**
- * 서비스별 안내 이미지 (2027년 주요 업무 및 회원 서비스 안내 문서에 실린 것).
- * 이미지는 코드에 둔다 — 서비스 행에는 이미지 칸이 없고, 바뀔 일이 드물다.
- */
-const SERVICE_IMAGES: Record<string, { src: string; alt: string; width: number; height: number }> = {
-  SV23: { src: "/services/news-card.jpg", alt: "한인회 카드뉴스 예시 — 필리핀 & 일로일로 오늘의 뉴스", width: 900, height: 985 },
-  SV24: { src: "/services/ilonggo-card.jpg", alt: "생활 일롱고 카드뉴스 예시 — 오늘의 일로일로 기초 회화 & 단어 5가지", width: 900, height: 985 },
-  SV25: { src: "/services/culture-center.jpg", alt: "한인회 사무실 내 한국문화원 개설 안내", width: 1100, height: 733 },
-};
-
 /** 임원이 서비스 안내를 고치면 바로 반영돼야 한다. */
 export const dynamic = "force-dynamic";
 
@@ -129,24 +119,6 @@ export default async function ServicesPage() {
                       */}
                       {s.description ? (
                         <p className="whitespace-pre-line text-ink-soft">{s.description}</p>
-                      ) : null}
-                      {SERVICE_IMAGES[s.serviceId] ? (
-                        <a
-                          href={SERVICE_IMAGES[s.serviceId].src}
-                          target="_blank"
-                          rel="noopener"
-                          className="mt-3 block overflow-hidden rounded-lg border border-line"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- 정적 안내 이미지. 원본 크기 그대로 링크한다 */}
-                          <img
-                            src={SERVICE_IMAGES[s.serviceId].src}
-                            alt={SERVICE_IMAGES[s.serviceId].alt}
-                            width={SERVICE_IMAGES[s.serviceId].width}
-                            height={SERVICE_IMAGES[s.serviceId].height}
-                            loading="lazy"
-                            className="h-auto w-full"
-                          />
-                        </a>
                       ) : null}
                       {s.howToApply ? (
                         <p className="mt-3 text-sm text-ink-soft">
