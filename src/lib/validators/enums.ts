@@ -169,7 +169,7 @@ export type RequiredStages = 0 | 1 | 2;
 
 /* ── 12_임원 ───────────────────────────────────────────────────────────── */
 
-export const OFFICER_ROLES = ["회장", "부회장", "총무", "감사", "이사", "지역반장", "홍보부장", "대외협력국장", "비서"] as const;
+export const OFFICER_ROLES = ["회장", "부회장", "총무", "감사", "이사", "지역반장", "홍보부장", "대외협력국장", "비서", "후원위원장"] as const;
 export const zOfficerRole = z.enum(OFFICER_ROLES);
 export type OfficerRole = (typeof OFFICER_ROLES)[number];
 
