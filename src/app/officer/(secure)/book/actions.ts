@@ -9,11 +9,13 @@ import {
   cfgStr,
   duesNeedsMember,
   duesRecategorizeBlocked,
+  duesTableFrom,
   evaluateConflict,
   formatMoney,
   formatPeriod,
   fxTableFrom,
   loadSettings,
+  nextInvoiceId,
   nextReceiptNo,
   publicPolicyFrom,
   rateFor,
@@ -76,6 +78,8 @@ type Prepared = {
   amountPhp: number;
   receiptPrefix: string;
   duesCategory: string;
+  /** 회비단가표 — 고지가 없는 회원의 회비 수납 때 고지를 만든다 */
+  duesTable: Record<string, number>;
 };
 
 /** 환율·설정 등 트랜잭션 밖에서 끝낼 수 있는 준비. 락을 오래 잡지 않기 위해 분리했다. */
@@ -93,6 +97,7 @@ async function prepare(currency: string, amount: number): Promise<Prepared | Act
     amountPhp: toPeso(amount, currency, fxRate, fxTable),
     receiptPrefix: publicPolicyFrom(settings).receiptPrefix,
     duesCategory: cfgStr(settings, "기본.과목코드.회비", "R100"),
+    duesTable: duesTableFrom(settings),
   };
 }
 
@@ -253,9 +258,47 @@ export async function addEntryAction(_prev: ActionState, fd: FormData): Promise<
          이미 낸 회원에게 독촉이 나간다. */
       let duesNote = "";
       if (member && input.direction === "IN" && category.code === prep.duesCategory) {
-        const inv = await tx.duesInvoice.findUnique({
+        let inv = await tx.duesInvoice.findUnique({
           where: { fiscalYear_memberNo: { fiscalYear: fy, memberNo: member.memberNo } },
         });
+        /* [2026-12-10] 그 회계연도 고지가 없으면 여기서 만든다 — 연중 가입·새 회계연도 첫 수납에서
+           "고지가 없는 회원" 으로 수납만 남고 회원 기간(회원증)이 안 생기던 문제. 금액은 회비단가표. */
+        if (!inv) {
+          const m = await tx.member.findUnique({
+            where: { memberNo: member.memberNo },
+            select: { duesGrade: true, name: true },
+          });
+          const rate = m ? prep.duesTable[m.duesGrade] : undefined;
+          if (m && rate !== undefined && Number.isInteger(rate) && rate >= 0) {
+            inv = await tx.duesInvoice.create({
+              data: {
+                invoiceId: await nextInvoiceId(tx, fy),
+                fiscalYear: fy,
+                memberNo: member.memberNo,
+                memberName: m.name,
+                duesGrade: m.duesGrade,
+                billedAmount: rate,
+                billedOn: input.date,
+                dueOn: input.date,
+                paidAmount: 0,
+                unpaidAmount: rate,
+                status: rate === 0 ? "면제" : "미납",
+                exemptReason: rate === 0 ? "회비 단가 0원 등급" : "",
+                note: `장부 회비 수납 ${receiptNo} 때 자동 생성`,
+              },
+            });
+            await appendAuditLog(tx, {
+              actor: me.email,
+              tableName: "DuesInvoice",
+              recordKey: inv.invoiceId,
+              changeType: "INSERT",
+              severity: "INFO",
+              relatedKey: member.memberNo,
+              afterValue: `${fy} 회계연도 ${m.duesGrade} ${rate}페소`,
+              note: `장부 회비 수납 ${receiptNo} — 그 회계연도 고지가 없어 자동 생성`,
+            });
+          }
+        }
         if (inv) {
           const paid = inv.paidAmount + prep.amountPhp;
           // 미납금액을 0 으로 깎지 않는다. `미납 = 고지 - 납부` 항등식이 깨진다. 음수 = 과납.
@@ -270,7 +313,7 @@ export async function addEntryAction(_prev: ActionState, fd: FormData): Promise<
               lastPaidOn: input.date,
             },
           });
-          // 회원 기간 (대표 결정 2026-10-21) — 이 수납으로 완납에 닿았으면 그 날부터 1년(이어붙이기 포함).
+          // 회원 기간 (정관 제14조) — 이 수납으로 완납에 닿았으면 그 회계연도 전체(12/1~11/30).
           // 이미 기간이 있는 완납 고지에 더 낸 돈(과납)은 기간을 바꾸지 않는다 — syncMembershipPeriod 참조.
           const periodChange = await syncMembershipPeriod(tx, inv.invoiceId, {
             actor: me.email,
@@ -284,7 +327,7 @@ export async function addEntryAction(_prev: ActionState, fd: FormData): Promise<
                 ? ` 회비 완납 + ${formatMoney(-unpaid)}페소 과납입니다.`
                 : " 회비 완납입니다.") + periodChangeNote(periodChange);
         } else {
-          duesNote = ` ${fy}년 회비고지가 없는 회원입니다.`;
+          duesNote = ` ${fy} 회계연도 회비고지가 없고, 회비단가표에 이 회원의 등급이 없어 만들지 못했습니다.`;
         }
       }
 

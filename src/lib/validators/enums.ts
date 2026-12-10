@@ -61,14 +61,21 @@ export const zGender = z.enum(GENDERS);
 export const HOUSEHOLD_ROLES = ["본인", "배우자", "자녀", "동거"] as const;
 export const zHouseholdRole = z.enum(HOUSEHOLD_ROLES);
 
-export const MEMBER_TYPES = ["정회원", "준회원", "명예", "법인"] as const;
+/**
+ * 회원구분 — 정관 제5조(정회원·준회원·특별회원·명예회원). 2026-12-10 정관 반영.
+ *   정회원(제6조)   일로일로 1개월 이상 거주, 만 19세 이상 한인, 당년 회비 납부 — 선거권·피선거권·의결권
+ *   준회원(제8조)   정회원 요건 미충족 한인 — 총회 참석, 제한적 발언
+ *   특별회원(제10조) 가입 희망 외국인, 집행부 승인 — 발언권만
+ *   명예(제11조)    일로일로 외 거주 공로자, 집행부 승인 — 발언권만. 값은 기존 데이터 호환을 위해 '명예'
+ */
+export const MEMBER_TYPES = ["정회원", "준회원", "특별회원", "명예"] as const;
 export const zMemberType = z.enum(MEMBER_TYPES);
 
 export const MEMBER_STATUSES = ["ACTIVE", "INACTIVE", "WITHDRAWN", "중복확인필요"] as const;
 export const zMemberStatus = z.enum(MEMBER_STATUSES);
 
 /** 회비등급 — Setting 의 '회비단가.<등급>' 키와 문자열이 일치해야 한다. */
-export const DUES_GRADES = ["정회원", "준회원", "학생", "명예", "법인"] as const;
+export const DUES_GRADES = ["정회원", "준회원", "특별회원", "명예"] as const;
 export const zDuesGrade = z.enum(DUES_GRADES);
 export type DuesGrade = (typeof DUES_GRADES)[number];
 
@@ -121,7 +128,8 @@ export type SignupStatus = (typeof SIGNUP_STATUSES)[number];
 
 /* ── [추가] 한인회 서비스 ──────────────────────────────────────────────── */
 
-export const SERVICE_CATEGORIES = ["행정지원", "생활정착", "긴급지원", "교육문화", "기타"] as const;
+/** 순서 = 공개 페이지(/services)에 나오는 순서. 2026-12-10 "주요 업무 및 회원 서비스 안내" 반영으로 법률·공증·회원혜택 추가 */
+export const SERVICE_CATEGORIES = ["행정지원", "법률·공증", "생활정착", "교육문화", "회원혜택", "긴급지원", "기타"] as const;
 export const zServiceCategory = z.enum(SERVICE_CATEGORIES);
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 

@@ -34,6 +34,7 @@ export default async function ServicesAdminPage() {
     contactName: s.contactName,
     contactPhone: s.contactPhone,
     fee: s.fee,
+    feeNote: s.feeNote,
     status: s.status,
     isPublic: s.isPublic,
     sortOrder: s.sortOrder,

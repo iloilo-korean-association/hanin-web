@@ -1,4 +1,4 @@
-import { toInt, monthsOfYear, monthOf } from "./money";
+import { toInt, monthsOfYear, monthOf, fiscalYearStart, fiscalYearEnd } from "./money";
 import { maskRealNames, publicPayee } from "./normalize";
 import type { PayeePolicy } from "../validators/enums";
 import { checkReceiptGaps, parseReceiptNo, type GapCheck } from "./invariants";
@@ -158,7 +158,7 @@ export function fundBalancesAsOf(
 
 export type PublicLedgerOptions = {
   fiscalYear: number;
-  /** 오늘(마닐라). 당해연도면 오늘까지, 지난 연도면 12/31 까지로 자른다 */
+  /** 오늘(마닐라). 당해연도면 오늘까지, 지난 연도면 회계연도 종료일(11/30)까지로 자른다 */
   today: string;
   /** 공개.적요공개 */
   showMemo: boolean;
@@ -271,8 +271,8 @@ export function buildPublicLedger(
   opt: PublicLedgerOptions,
 ): PublicLedger {
   const fy = opt.fiscalYear;
-  const from = `${fy}-01-01`;
-  const to = `${fy}-12-31`;
+  const from = fiscalYearStart(fy);
+  const to = fiscalYearEnd(fy);
   const catMap = new Map(categories.map((c) => [c.code, c]));
   const fundMap = new Map(funds.map((f) => [f.fundId, f]));
 

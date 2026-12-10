@@ -870,6 +870,9 @@ model Service {
   contactName  String  @default("") // 담당 창구 — 직책 위주로 적는다(개인 실명 지양)
   contactPhone String  @default("") // 연락처 — 모르면 비워 둔다(번호를 지어내지 않는다)
   fee          Int     @default(0) // 이용료 (정수 페소. 0 = 무료)
+  // [추가 2026-12-10] 이용료 표기 — 비어 있지 않으면 공개 화면 배지가 금액/무료 대신 이 문구다.
+  //   비자·법인·공증처럼 "업무에 따라 무료 또는 유료, 진행 전 사전 안내" 인 서비스를 '무료' 로 잘못 보이지 않게.
+  feeNote      String  @default("") // 이용료표기 (예: 유료 · 사전 안내)
   status       String  @default("준비") // 상태 운영중/준비/중단
   isPublic     Boolean @default(true) // 공개여부 — false 면 공개 페이지에서 제외
   sortOrder    Int     @default(0) // 정렬순서 (같은 분류 안에서 작은 수가 먼저)

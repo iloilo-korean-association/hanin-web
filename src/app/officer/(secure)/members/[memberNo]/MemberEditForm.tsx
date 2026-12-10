@@ -403,7 +403,7 @@ function EditFields({
                 </Select>
                 <p className="text-sm text-ink-soft">
                   회원 구분: <b>{memberTypeShown}</b>{" "}
-                  <span className="text-ink-muted">(회비등급을 바꾸면 자동으로 따라갑니다 · 학생 → 준회원)</span>
+                  <span className="text-ink-muted">(회비등급을 바꾸면 자동으로 따라갑니다 · 정관 제5조)</span>
                 </p>
               </Field>
 

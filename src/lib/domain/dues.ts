@@ -281,7 +281,11 @@ export function planDuesInvoices(input: DuesPlanInput): DuesPlan {
       receipts: paid?.list ?? [],
     });
     const period = completion
-      ? nextPeriod({ completedOn: completion.date, existingPeriods: periodsBy.get(m.memberNo) ?? [] })
+      ? nextPeriod({
+          completedOn: completion.date,
+          existingPeriods: periodsBy.get(m.memberNo) ?? [],
+          fiscalYear: input.fiscalYear,
+        })
       : null;
     toCreate.push({
       memberNo: m.memberNo,

@@ -333,7 +333,7 @@ function JoinSuccess({
           <StatLine label="고지일" value={state.billedOn} />
           <StatLine label="납기일" value={state.dueOn} />
           <p className="mt-3 text-sm text-ink-muted">
-            회비는 총무에게 현금 또는 GCash 로 납부하실 수 있습니다. 학생·사업회원 등 회원 구분이 다르시면
+            회비는 총무에게 현금 또는 GCash 로 납부하실 수 있습니다. 준회원·특별회원(외국인) 등 회원 구분이 다르시면
             총무에게 말씀해 주십시오. 사용 내역은{" "}
             <Link href={ROUTES.ledger} className="link-ika">
               공개 회계

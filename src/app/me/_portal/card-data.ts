@@ -5,6 +5,7 @@ import {
   cardPeriodsFrom,
   cfgNum,
   evaluateMemberCard,
+  fiscalYearOf,
   loadSettings,
   todayManila,
   type CardVerdict,
@@ -57,7 +58,7 @@ export type MemberCardData = {
 
 export async function loadMemberCardData(memberNo: string): Promise<MemberCardData> {
   const settings = await loadSettings(prisma);
-  const fiscalYear = cfgNum(settings, "회계연도", Number(todayManila().slice(0, 4)));
+  const fiscalYear = cfgNum(settings, "회계연도", fiscalYearOf(todayManila()));
 
   const [member, card, invoices] = await Promise.all([
     prisma.member.findUniqueOrThrow({

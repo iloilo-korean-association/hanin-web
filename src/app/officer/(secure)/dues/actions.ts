@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
   assertFyOpen,
+  fiscalYearStart,
   formatInvoiceId,
   formatMoney,
   loadSettings,
@@ -53,7 +54,7 @@ export async function issueDuesAction(_prev: ActionState, fd: FormData): Promise
 
     const result = await prisma.$transaction(
       async (tx) => {
-        await assertFyOpen(tx, `${ctx.fiscalYear}-01-01`); // I5
+        await assertFyOpen(tx, fiscalYearStart(ctx.fiscalYear)); // I5
 
         const { plan, existingInvoiceIds } = await loadDuesPlan(tx, ctx);
 

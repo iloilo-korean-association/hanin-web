@@ -1348,7 +1348,7 @@ async function main(): Promise<void> {
 
     // 회원 기간 (대표 결정 2026-10-21) — 완납은 수납일(시드는 회원당 회비 수납 1건), 면제는 고지일부터 1년.
     const completedOn = status === "완납" && lastTx ? lastTx.date : status === "면제" ? billedOn : null;
-    const period = completedOn ? nextPeriod({ completedOn, existingPeriods: [] }) : null;
+    const period = completedOn ? nextPeriod({ completedOn, existingPeriods: [], fiscalYear: FY }) : null;
 
     return {
       invoiceId: `DU-${FY}-${String(i + 1).padStart(4, "0")}`,

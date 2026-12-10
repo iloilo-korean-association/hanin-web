@@ -37,7 +37,11 @@ import {
   buildRealNameList,
   cfgStr,
   evaluateConflict,
+  fiscalMonthKey,
+  fiscalYearEnd,
   fiscalYearOf,
+  fiscalYearRangeLabel,
+  fiscalYearStart,
   loadSettings,
   publicDisclosures,
   publicPolicyFrom,
@@ -90,7 +94,8 @@ function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
 }
 
-const MONTHS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"] as const;
+/** 회계연도 순서(정관 제14조 — 12월 개시). 12월은 앞 해의 12월이다(fiscalMonthKey). */
+const MONTHS = ["12", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"] as const;
 
 export default async function LedgerPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -111,7 +116,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
 
   const askedMonth = one(sp.m);
   const month = (MONTHS as readonly string[]).includes(askedMonth) ? askedMonth : "";
-  const monthKey = month ? `${fy}-${month}` : "";
+  const monthKey = month ? fiscalMonthKey(fy, month) : "";
 
   const [txs, accounts, funds, categories, members, vendors, conflicts, officers, events, cashCounts] =
     await Promise.all([
@@ -158,14 +163,16 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
     : null;
 
   const scoped = monthLedger ?? yearLedger;
-  const scopeLabel = month ? `${fy}년 ${Number(month)}월` : `${fy}년 전체`;
+  const scopeLabel = month
+    ? `${monthKey.slice(0, 4)}년 ${Number(month)}월`
+    : `${fy} 회계연도 전체 (${fiscalYearRangeLabel(fy)})`;
 
   /**
    * 잔액 기준일. buildPublicLedger 안의 asOf 계산과 같은 규칙이다 —
-   * 당해연도면 오늘까지, 지난 연도면 그 해 12/31 까지.
-   * "오늘 기준" 이라고 써 놓고 실제로는 12/31 잔액을 보여 주면 거짓말이 된다.
+   * 당해 회계연도면 오늘까지, 지난 연도면 그 회계연도 종료일(11/30)까지.
+   * "오늘 기준" 이라고 써 놓고 실제로는 종료일 잔액을 보여 주면 거짓말이 된다.
    */
-  const asOf = today >= `${fy}-01-01` && today <= `${fy}-12-31` ? today : `${fy}-12-31`;
+  const asOf = today >= fiscalYearStart(fy) && today <= fiscalYearEnd(fy) ? today : fiscalYearEnd(fy);
   /** 이 회계연도에 이 시스템으로 기록된 거래가 하나도 없는가 (도입 이전 연도 등) */
   const emptyYear = txs.length === 0;
 
@@ -206,11 +213,11 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
   /* ── 기부 ─────────────────────────────────────────────────────────── */
   const [donations, donationUses] = await Promise.all([
     prisma.donation.findMany({
-      where: { receivedOn: { gte: `${fy}-01-01`, lte: `${fy}-12-31` }, status: { not: "취소" } },
+      where: { receivedOn: { gte: fiscalYearStart(fy), lte: fiscalYearEnd(fy) }, status: { not: "취소" } },
       orderBy: { receivedOn: "desc" },
     }),
     prisma.donationUse.findMany({
-      where: { usedOn: { gte: `${fy}-01-01`, lte: `${fy}-12-31` }, status: { not: "취소" } },
+      where: { usedOn: { gte: fiscalYearStart(fy), lte: fiscalYearEnd(fy) }, status: { not: "취소" } },
     }),
   ]);
 
@@ -358,7 +365,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
                 <Select id="fy" name="fy" defaultValue={String(fy)}>
                   {fiscalYears.map((y) => (
                     <option key={y.year} value={y.year}>
-                      {y.year}년 {y.status === "CLOSED" ? "(마감)" : "(진행 중)"}
+                      {y.year} 회계연도 {y.status === "CLOSED" ? "(마감)" : "(진행 중)"}
                     </option>
                   ))}
                 </Select>

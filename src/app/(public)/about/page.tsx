@@ -124,6 +124,7 @@ export default async function AboutPage() {
               회원 가입
             </LinkButton>
             <LinkButton href={ROUTES.ledger}>공개 회계</LinkButton>
+            <LinkButton href={ROUTES.bylaws}>정관</LinkButton>
           </ButtonRow>
         }
       />

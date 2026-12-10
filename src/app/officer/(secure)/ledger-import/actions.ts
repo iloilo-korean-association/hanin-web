@@ -14,6 +14,7 @@ import {
   collectImportNeeds,
   evaluateTxState,
   fiscalYearOf,
+  fiscalYearStart,
   formatMoney,
   formatReceiptNo,
   loadSettings,
@@ -648,7 +649,7 @@ export async function applyBatchAction(
     for (const [year, list] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
       await prisma.$transaction(
         async (tx) => {
-          await assertFyOpen(tx, `${year}-01-01`); // I5 — 트랜잭션 안에서 한 번 더
+          await assertFyOpen(tx, fiscalYearStart(year)); // I5 — 트랜잭션 안에서 한 번 더
 
           // I2 — 필요한 개수만큼 카운터를 한 번에 올리고 그 구간을 그대로 쓴다.
           //      롤백되면 카운터도 함께 되돌아가므로 결번이 생기지 않는다.

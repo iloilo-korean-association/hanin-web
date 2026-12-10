@@ -1,17 +1,16 @@
 /**
- * 회원 자격 기간 — 회비 완납일부터 1년. 순수 함수. DB 를 모른다.
+ * 회원 자격 기간 — **정관 제14조: 회계연도(12월 1일 ~ 다음 해 11월 30일)**. 순수 함수. DB 를 모른다.
  *
- * ── 결정 (대표 확정 2026-10-21) ─────────────────────────────────────────
- *  근거: 05_의사결정기록/2026-10-21_회원자격_납부일기준1년.md
- *  ① 기간 = 회비고지가 **완납된 날**(분납이면 누적 납부가 고지금액에 처음 닿은 수납일) S 부터
- *     만료 = S + 1년 - 1일.  예) 2026-10-21 → 2027-10-20
- *  ② 이어붙이기: 완납 시점에 아직 유효한 기간이 있으면 새 기간은 그 만료일 **다음 날**부터.
- *     이미 끝났으면 완납일부터.
- *  ③ 면제(고지금액 0): 면제 고지가 만들어진 날(billedOn)부터 1년. 이어붙이기 규칙은 같다.
+ * ── 결정 (대표 지시 2026-12-10 — 2026-10-21 "완납일부터 1년" 결정을 대체) ──────
+ *  근거: 한인회 정관(3차 수정본) 제14조, 05_의사결정기록/2026-12-10_정관반영_회계연도12월.md
+ *  ① 기간 = 그 고지의 **회계연도 전체**. FY2027 고지 → 2026-12-01 ~ 2027-11-30.
+ *     언제 냈든(12월에 내든 10월에 내든) 그 회계연도의 11월 30일에 끝난다(제14조 ①).
+ *  ② 어느 회계연도의 고지인가는 납부일로 정한다 — 11월 30일 이후 납입은 다음 회계연도(제14조 ③④).
+ *     그래서 이어붙이기·윤일 계산이 필요 없다.
+ *  ③ 면제(고지금액 0, 제15조 후원금 면제 포함)도 같은 회계연도 기간이다.
  *
  * ── 바뀌지 않는 것 ──────────────────────────────────────────────────────
- *  회계 처리(회비규정 제3조 — 입금일이 속한 회계연도의 수입)와 회비고지가 회계연도별
- *  1건인 구조는 그대로다. 바뀐 것은 "회원 자격이 언제부터 언제까지인가" 하나뿐이다.
+ *  회비고지가 회계연도별 1건인 구조, 회계 처리(입금일이 속한 회계연도의 수입).
  *
  * ── 어디에 쓰나 ─────────────────────────────────────────────────────────
  *  기간을 **정하는** 곳: 장부 수납(book) · 가입(join, 면제) · 회비고지 일괄 생성(dues) ·
@@ -22,10 +21,15 @@
  *
  * 날짜는 전부 'yyyy-MM-dd' 문자열(스키마 규약 3번 — Asia/Manila 의 "그 날").
  */
-import { addDays, isDateStr } from "./money";
+import { addDays, fiscalYearEnd, fiscalYearStart, isDateStr } from "./money";
 
 /** 저장된 기간 한 건. DuesInvoice.validFrom / validUntil (둘 다 포함) */
 export type MembershipPeriod = { validFrom: string; validUntil: string };
+
+/** 정관 제14조 — 회계연도 fy 의 회원 기간. 2027 → 2026-12-01 ~ 2027-11-30 */
+export function fiscalYearPeriod(fy: number): MembershipPeriod {
+  return { validFrom: fiscalYearStart(fy), validUntil: fiscalYearEnd(fy) };
+}
 
 /** DB 에서 읽은 그대로의 모양 — 기간이 없는 고지는 둘 다 null 이다. */
 export type PeriodLike = { validFrom: string | null; validUntil: string | null };
@@ -93,8 +97,14 @@ function validPeriods(periods: readonly PeriodLike[]): MembershipPeriod[] {
 export function nextPeriod(input: {
   completedOn: string;
   existingPeriods: readonly PeriodLike[];
+  /**
+   * [2026-12-10 정관 제14조] 고지의 회계연도. 주면 기간 = 그 회계연도 전체(12/1~11/30)이고
+   * 아래의 "완납일부터 1년 + 이어붙이기" 계산은 쓰지 않는다. 운영 코드는 전부 이 값을 넘긴다.
+   */
+  fiscalYear?: number;
 }): MembershipPeriod {
   assertDate(input.completedOn, "완납");
+  if (input.fiscalYear !== undefined) return fiscalYearPeriod(input.fiscalYear);
   const periods = validPeriods(input.existingPeriods);
   let start = input.completedOn;
   // 매 회 start 가 엄격히 앞으로 가므로 기간 개수 + 1 번 안에 끝난다(무한 반복 방지 상한).
@@ -271,7 +281,7 @@ export function planPeriodBackfill(invoices: readonly BackfillInvoice[]): Backfi
         a.c.date === b.c.date ? a.r.fiscalYear - b.r.fiscalYear : a.c.date < b.c.date ? -1 : 1,
       );
     for (const { r, c } of todo) {
-      const period = nextPeriod({ completedOn: c.date, existingPeriods: known });
+      const period = nextPeriod({ completedOn: c.date, existingPeriods: known, fiscalYear: r.fiscalYear });
       known.push(period);
       out.push({
         invoiceId: r.invoiceId,

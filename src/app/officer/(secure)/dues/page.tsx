@@ -316,7 +316,7 @@ export default async function DuesPage() {
                             <span className="mt-1 block text-xs text-ink-muted">{p.exemptReason}</span>
                           ) : null}
                         </TD>
-                        {/* 완납·면제로 만들어지는 고지만 — 납부일(면제는 고지일)부터 1년, 기존 기간이 있으면 이어붙임 */}
+                        {/* 완납·면제로 만들어지는 고지만 — 그 회계연도 12/1~11/30 (정관 제14조) */}
                         <TD className="whitespace-nowrap text-sm tnum">
                           {p.validFrom && p.validUntil
                             ? formatPeriod({ validFrom: p.validFrom, validUntil: p.validUntil })

@@ -79,11 +79,44 @@ export function formatForeign(amount: number, currency: string, fxRate: number, 
   return `${sym}${formatMoney(amount)} (${formatPeso(amountPhp)} · @${fxRate})`;
 }
 
-/** 날짜 문자열의 회계연도. 역년(1/1~12/31) 기준. (원본 fyOf_) */
+/**
+ * 회계연도 — 정관 제14조·제21조 (2016-12 3차 수정본, 2026-12-10 시스템 반영).
+ *   "회비의 유효기간은 한인회의 회계결산연도에 따라 당년 12월 1일부터 명년 11월 30일까지"
+ * 그래서 회계연도는 **12월 1일 ~ 다음 해 11월 30일**이고, 이름은 **끝나는 해**로 부른다.
+ *   2026-12-01 ~ 2027-11-30 = 2027 회계연도.  2026-11-30 은 2026 회계연도, 2026-12-01 은 2027.
+ * (정관 제14조 ③ "당년 11월 30일 이후에 납입하는 비용은 … 명년도 정회원으로서의 자격" 과 같은 경계)
+ * 이전(2026-12-09 까지)은 역년(1/1~12/31)이었다. 그 장부는 2026-12-10 대표 지시로 전부 비우고
+ * 2027 회계연도(2026-12-01 개시)부터 새로 시작했다.
+ */
+export const FY_START_MONTH = 12;
+
+/** 날짜 문자열의 회계연도. 12월이면 다음 해. (원본 fyOf_) */
 export function fiscalYearOf(dateStr: string): number {
-  const m = /^(\d{4})/.exec(String(dateStr || "").trim());
+  const m = /^(\d{4})(?:-(\d{2}))?/.exec(String(dateStr || "").trim());
   if (!m) throw new Error(`날짜 형식이 올바르지 않습니다: "${dateStr}" (yyyy-MM-dd 여야 합니다)`);
-  return Number(m[1]);
+  const year = Number(m[1]);
+  const month = m[2] ? Number(m[2]) : 1;
+  return month >= FY_START_MONTH ? year + 1 : year;
+}
+
+/** 회계연도 개시일. 2027 → '2026-12-01' */
+export function fiscalYearStart(fy: number): string {
+  return `${fy - 1}-12-01`;
+}
+
+/** 회계연도 종료일. 2027 → '2027-11-30' */
+export function fiscalYearEnd(fy: number): string {
+  return `${fy}-11-30`;
+}
+
+/** 화면 표기. 2027 → '2026.12.01 ~ 2027.11.30' */
+export function fiscalYearRangeLabel(fy: number): string {
+  return `${fiscalYearStart(fy).replaceAll("-", ".")} ~ ${fiscalYearEnd(fy).replaceAll("-", ".")}`;
+}
+
+/** 회계연도 안의 월('01'~'12') → 'yyyy-MM'. 12월은 앞 해다. (2027, '12') → '2026-12' */
+export function fiscalMonthKey(fy: number, mm: string): string {
+  return Number(mm) >= FY_START_MONTH ? `${fy - 1}-${mm}` : `${fy}-${mm}`;
 }
 
 /** 'yyyy-MM-dd' 형식인가. */
@@ -131,7 +164,10 @@ export function monthOf(dateStr: string): string {
   return String(dateStr).slice(0, 7);
 }
 
-/** 2026 → ['2026-01' … '2026-12'] */
+/** 회계연도의 12개월, 순서대로. 2027 → ['2026-12', '2027-01' … '2027-11'] */
 export function monthsOfYear(fy: number): string[] {
-  return Array.from({ length: 12 }, (_, i) => `${fy}-${String(i + 1).padStart(2, "0")}`);
+  return Array.from({ length: 12 }, (_, i) => {
+    const mm = ((FY_START_MONTH - 1 + i) % 12) + 1;
+    return fiscalMonthKey(fy, String(mm).padStart(2, "0"));
+  });
 }

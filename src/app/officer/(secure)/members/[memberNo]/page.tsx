@@ -207,7 +207,7 @@ export default async function MemberEditPage({ params }: { params: Promise<{ mem
       ? `${fiscalYear}년 고지(${invoice.invoiceId})에 납부가 있어, 등급을 바꿔도 고지는 그대로 둡니다 — 차액은 총무가 판단합니다.`
       : invoice.status === "면제"
         ? `${fiscalYear}년 고지(${invoice.invoiceId})가 면제라, 등급을 바꿔도 고지는 그대로 둡니다.`
-        : `${fiscalYear}년 고지(${invoice.invoiceId})가 미납(납부 0)이라, 등급을 바꾸면 고지금액을 새 단가로 고칩니다. ₱0 등급이면 면제가 되고 회원 기간이 오늘부터 1년 생깁니다.`;
+        : `${fiscalYear}년 고지(${invoice.invoiceId})가 미납(납부 0)이라, 등급을 바꾸면 고지금액을 새 단가로 고칩니다. ₱0 등급이면 면제가 되고 이 회계연도(12/1~11/30) 회원 기간이 생깁니다.`;
 
   const grades: GradeOption[] = DUES_GRADES.map((g) => ({
     grade: g,

@@ -171,7 +171,7 @@ export default async function MemberPhotosPage() {
     {
       label: "회원증 발급 가능 (오늘)",
       value: `${rows.filter((r) => r.verdict.valid).length}명`,
-      sub: "사진 승인 + 회원 기간 중(회비 납부일부터 1년)",
+      sub: "사진 승인 + 회원 기간 중(회계연도 12/1~11/30)",
     },
   ];
 
@@ -191,7 +191,7 @@ export default async function MemberPhotosPage() {
           { href: ROUTES.officer, label: "임원" },
           { href: `${ROUTES.officer}/members`, label: "회원" },
         ]}
-        description="회원이 올린 회원증 사진을 확인하고 승인하거나 반려합니다. 승인하면 회원 기간 중인(회비 납부일부터 1년) 회원에게 디지털 회원증이 즉시 발급됩니다."
+        description="회원이 올린 회원증 사진을 확인하고 승인하거나 반려합니다. 승인하면 회원 기간 중인(회계연도 12/1~11/30, 정관 제14조) 회원에게 디지털 회원증이 즉시 발급됩니다."
         actions={<LinkButton href={`${ROUTES.officer}/members`}>회원 명부로</LinkButton>}
       />
 

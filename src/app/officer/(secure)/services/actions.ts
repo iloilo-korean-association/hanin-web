@@ -54,6 +54,7 @@ export async function saveServiceAction(
       contactName: fdStr(fd, "contactName"),
       contactPhone: fdStr(fd, "contactPhone"),
       fee: fdStr(fd, "fee") || "0",
+      feeNote: fdStr(fd, "feeNote"),
       status: fdStr(fd, "status"),
       isPublic: fdBool(fd, "isPublic"),
       sortOrder: fdStr(fd, "sortOrder") || "0",

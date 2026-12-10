@@ -15,6 +15,7 @@ export type ServiceRowUI = {
   contactName: string;
   contactPhone: string;
   fee: number;
+  feeNote: string;
   status: string;
   isPublic: boolean;
   sortOrder: number;
@@ -53,7 +54,7 @@ const columns: ColumnSpec<ServiceRowUI>[] = [
     key: "fee",
     label: "이용료",
     numeric: true,
-    render: (r) => (r.fee > 0 ? formatPeso(r.fee) : "무료"),
+    render: (r) => r.feeNote || (r.fee > 0 ? formatPeso(r.fee) : "무료"),
   },
   { key: "contact", label: "담당", render: (r) => r.contactName || "—" },
 ];
@@ -118,6 +119,12 @@ export function ServiceAdmin({
       help: "확인된 번호만 적으십시오. 모르면 비워 두면 화면에 나가지 않습니다.",
     },
     { name: "fee", label: "이용료 (₱)", type: "number", help: "0 이면 무료로 표시됩니다." },
+    {
+      name: "feeNote",
+      label: "이용료 표기",
+      type: "text",
+      help: "적으면 금액 대신 이 문구가 배지로 나갑니다. 예: 유료 · 사전 안내 / 무료 상담 · 처리비 별도",
+    },
     {
       name: "sortOrder",
       label: "정렬순서",

@@ -118,8 +118,8 @@ export async function syncMembershipPeriod(
       where: { memberNo: inv.memberNo, invoiceId: { not: inv.invoiceId }, validFrom: { not: null } },
       select: { validFrom: true, validUntil: true },
     });
-    const period = nextPeriod({ completedOn: completion.date, existingPeriods: others });
-    const chained = period.validFrom !== completion.date;
+    const period = nextPeriod({ completedOn: completion.date, existingPeriods: others, fiscalYear: inv.fiscalYear });
+    const chained = false; // 정관 제14조 — 기간은 회계연도 전체. 이어붙이기 없음
 
     await db.duesInvoice.update({
       where: { invoiceId: inv.invoiceId },

@@ -31,7 +31,7 @@ import { SaveImageButton } from "./SaveImageButton";
  * 인증: 세션(P1 비밀번호 로그인)이 기본. 매직링크로 들어오신 분을 위해 ?token= 도 받는다
  * — /me/<토큰> 에서 넘어올 때 쓴다. 어느 쪽이든 **가드가 돌려준 회원번호로만** 조회한다.
  *
- * ★ 유효/무효는 볼 때마다 다시 센다. 회원 기간(회비 납부일부터 1년)이 끝나거나
+ * ★ 유효/무효는 볼 때마다 다시 센다. 회원 기간(회계연도 12/1~11/30, 정관 제14조)이 끝나거나
  *   수납이 무효 처리되면 그 순간부터 이 화면에도 카드가 나오지 않는다(domain/memberCard.ts).
  */
 export const metadata: Metadata = {
@@ -94,8 +94,8 @@ export default async function MemberCardPage({
         breadcrumb={[{ href: backHref, label: "내 정보" }]}
         description={
           period
-            ? `유효기간 ${formatPeriod(period)} — 회비 납부일부터 1년간 유효합니다.`
-            : "회비를 납부하시고 사진이 승인되면 납부일부터 1년간 유효한 회원증이 발급됩니다."
+            ? `유효기간 ${formatPeriod(period)} — 정관 제14조에 따라 회계연도(12월 1일~다음 해 11월 30일) 단위로 유효합니다.`
+            : "회비를 납부하시고 사진이 승인되면 그 회계연도(12월 1일~다음 해 11월 30일) 동안 유효한 회원증이 발급됩니다."
         }
         actions={
           period ? (

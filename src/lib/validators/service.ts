@@ -23,12 +23,14 @@ const zSortOrder = z
 export const serviceInputSchema = z.object({
   title: zText(80, "서비스명"),
   category: zServiceCategory,
-  description: zOptText(500),
+  description: zOptText(1000),
   howToApply: zOptText(500),
   contactName: zOptText(60),
   contactPhone: zOptText(40),
   /** 이용료 (정수 페소). 0 = 무료. */
   fee: zAmount0,
+  /** 이용료 표기 — 비어 있지 않으면 공개 배지가 이 문구. 예: "유료 · 사전 안내" */
+  feeNote: zOptText(30),
   status: zServiceStatus,
   isPublic: z.boolean(),
   sortOrder: zSortOrder,

@@ -57,6 +57,8 @@ export const ROUTES = {
   services: "/services",
   sos: "/sos",
   about: "/about",
+  /** 한인회 정관 전문 (2026-12-10) */
+  bylaws: "/bylaws",
   join: "/join",
   donate: "/donate",
   events: "/events",
@@ -122,7 +124,7 @@ export const PUBLIC_PAGES: PublicNavItem[] = [
     labelEn: "Services",
     inNav: true,
     priority: 0.7,
-    description: "한인회가 제공하는 서비스 안내. 행정지원·생활정착·긴급지원·교육문화.",
+    description: "한인회 주요 업무 및 회원 서비스 — 비자·은퇴비자·법인·공증·학교·차량·부동산·통역·생활정보·한국문화원.",
   },
   {
     href: "/sos",
@@ -165,6 +167,14 @@ export const PUBLIC_PAGES: PublicNavItem[] = [
     inNav: false,
     priority: 0.5,
     description: "일로일로 한인회가 무엇을 하는 곳인지, 어떤 규칙으로 돈을 다루는지.",
+  },
+  {
+    href: "/bylaws",
+    label: "정관",
+    labelEn: "Bylaws",
+    inNav: false,
+    priority: 0.5,
+    description: "일로일로 한인회 정관(3차 수정본) 전문 — 회원·회비·임원·총회·선거 규정.",
   },
   {
     href: "/help",
