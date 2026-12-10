@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import {
   Alert,
@@ -8,7 +7,6 @@ import {
   Card,
   CardBody,
   CardHeader,
-  ConflictBadge,
   EmptyState,
   Field,
   Input,
@@ -19,7 +17,7 @@ import {
   Stack,
 } from "@/components/ui";
 import { prisma } from "@/lib/db";
-import { evaluateConflict, loadSettings, publicPolicyFrom } from "@/lib/domain";
+import { loadSettings, publicPolicyFrom } from "@/lib/domain";
 import { ORG_NAME, ROUTES, absoluteUrl } from "@/lib/site";
 
 import { telHref } from "../_data/emergency";
@@ -27,7 +25,7 @@ import { telHref } from "../_data/emergency";
 export const metadata: Metadata = {
   title: "업소 안내",
   description:
-    "일로일로 지역 한인 업소 안내입니다. 임원과 이해관계가 있는 업소는 지분율까지 배지로 상시 표시합니다. 한인회는 특정 업소를 추천하지 않습니다.",
+    "일로일로 지역 한인 업소 안내입니다. 한인회는 특정 업소를 추천하지 않습니다.",
   alternates: { canonical: "/biz" },
   openGraph: {
     type: "website",
@@ -36,14 +34,14 @@ export const metadata: Metadata = {
     siteName: ORG_NAME,
     title: `업소 안내 · ${ORG_NAME}`,
     description:
-      "일로일로 한인 업소 목록. 임원 이해관계는 숨기지 않고 지분율까지 배지로 표시합니다.",
+      "일로일로 지역 한인 업소 목록입니다.",
     // ★ 페이지에서 openGraph 를 정의하면 루트의 og:image 가 통째로 사라진다(curl 로 확인).
     //   기본 카드를 다시 가리킨다.
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${ORG_NAME} 업소 안내` }],
   },
 };
 
-/** 업소·이해상충 정보가 바뀌면 바로 보여야 한다. */
+/** 업소 정보가 바뀌면 바로 보여야 한다. */
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -60,11 +58,7 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
   const settings = await loadSettings(prisma);
   const policy = publicPolicyFrom(settings);
 
-  const [vendors, conflicts, officers] = await Promise.all([
-    prisma.vendor.findMany({ where: { status: "ACTIVE" } }),
-    prisma.conflictOfInterest.findMany(),
-    prisma.officer.findMany(),
-  ]);
+  const vendors = await prisma.vendor.findMany({ where: { status: "ACTIVE" } });
 
   if (!policy.showBizDirectory) {
     return (
@@ -96,11 +90,8 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
         ? [v.name, v.industry, v.address].some((s) => (s ?? "").toLowerCase().includes(needle))
         : true,
     )
-    // ★ 이름 순으로 정렬한다. 이해관계 업소를 목록 맨 위로 올리지 않는다 —
-    //   공시는 배지로 하고, 노출 순서로 이득을 주지 않는다.
+    // 이름 순으로 정렬한다 — 노출 순서로 특정 업소에 이득을 주지 않는다.
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
-
-  const relatedCount = vendors.filter((v) => v.relatedParty).length;
 
   return (
     <PageContainer>
@@ -110,8 +101,7 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
         breadcrumb={[{ href: ROUTES.home, label: "홈" }]}
         description={
           <>
-            일로일로 지역에서 한인이 운영하거나 한인회와 거래한 업소 목록입니다. 임원과 이해관계가
-            있는 업소는 <b>보라색 배지와 지분율</b>로 상시 표시합니다.
+            일로일로 지역에서 한인이 운영하거나 한인회와 거래한 업소 목록입니다.
           </>
         }
       />
@@ -121,13 +111,6 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
           <p>
             한인회는 특정 업소·병원·변호사를 <b>단독으로 추천하지 않습니다.</b> 목록을 드리고
             선택은 본인이 하십니다. 거래 조건·품질·분쟁에 대해 한인회는 책임지지 않습니다.
-          </p>
-          <p className="mt-2">
-            등록 {vendors.length}곳 중 <b>{relatedCount}곳</b>이 임원 관련 업소입니다. 신고 내역은{" "}
-            <Link href={`${ROUTES.ledger}#conflict`} className="link-ika font-semibold">
-              공개 회계의 이해상충 공시
-            </Link>
-            에서 전부 보실 수 있습니다.
           </p>
         </Alert>
 
@@ -197,17 +180,6 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filtered.map((v) => {
-                const verdict = evaluateConflict(
-                  { vendorId: v.vendorId },
-                  vendors,
-                  conflicts,
-                  officers,
-                );
-                const officer = verdict.relatedOfficers[0];
-                const declared = conflicts.find(
-                  (c) => c.vendorId === v.vendorId && c.disclosed,
-                );
-
                 return (
                   <li key={v.vendorId}>
                     <Card as="article" className="h-full">
@@ -216,26 +188,6 @@ export default async function BizPage({ searchParams }: { searchParams: SP }) {
                           <h3 className="text-lg">{v.name}</h3>
                           {v.industry ? <Badge tone="neutral">{v.industry}</Badge> : null}
                         </div>
-
-                        {/* ★ 이해관계 배지 — 접어두거나 숨기지 않는다 */}
-                        {v.relatedParty ? (
-                          <p className="mt-2">
-                            <ConflictBadge
-                              officer={
-                                officer
-                                  ? `${officer.name || "임원"}${officer.role ? ` ${officer.role}` : ""}`
-                                  : "임원 관련"
-                              }
-                              relation={declared?.relationType ?? "이해관계 신고"}
-                              {...(verdict.ownershipPct === null
-                                ? {}
-                                : { stakePct: verdict.ownershipPct })}
-                            />
-                            {verdict.ownershipPct === null ? (
-                              <span className="ml-2 text-sm text-ink-muted">지분율 확인 중</span>
-                            ) : null}
-                          </p>
-                        ) : null}
 
                         <dl className="mt-3 flex flex-col gap-1.5 text-sm">
                           {v.address ? (

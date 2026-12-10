@@ -33,15 +33,10 @@ export default async function VendorsAdminPage() {
     industry: v.industry,
     phone: v.phone,
     address: v.address,
-    relatedParty: v.relatedParty,
-    relatedMemberNo: v.relatedMemberNo,
-    ownershipPct: v.ownershipPct,
     note: v.note,
     status: v.status,
   }));
 
-  const related = ui.filter((v) => v.relatedParty).length;
-  const noAlias = ui.filter((v) => v.relatedParty && !v.aliases.trim()).length;
 
   return (
     <PageContainer>
@@ -51,11 +46,8 @@ export default async function VendorsAdminPage() {
         breadcrumb={[{ href: ROUTES.officer, label: "임원" }]}
         description={
           <>
-            업소 안내(<code>/biz</code>)와 공개 회계의 이해관계자 배지가 이 표에서 나옵니다.
-            {related > 0 ? ` 현재 이해관계 업체 ${related}곳.` : ""}
-            {noAlias > 0
-              ? ` ★ 그중 ${noAlias}곳에 별칭이 없어 로마자 표기 우회에 취약합니다.`
-              : ""}
+            업소 안내(<code>/biz</code>) 목록이 이 표에서 나옵니다. 상태를 INACTIVE 로 바꾸면 목록에서
+            내려갑니다.
           </>
         }
       />

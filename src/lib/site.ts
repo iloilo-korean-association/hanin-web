@@ -116,7 +116,7 @@ export const PUBLIC_PAGES: PublicNavItem[] = [
     labelEn: "Directory",
     inNav: true,
     priority: 0.7,
-    description: "일로일로 지역 한인 업소 안내. 임원 이해관계는 배지로 상시 표시합니다.",
+    description: "일로일로 지역 한인 업소 안내.",
   },
   {
     href: "/services",
