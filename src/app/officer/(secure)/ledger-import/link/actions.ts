@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { prisma } from "@/lib/db";
 import { syncMembershipPeriod } from "@/lib/dues-period";
-import { newLinkToken, nextInvoiceId, todayManila } from "@/lib/domain";
+import { cfgStr, loadSettings, newLinkToken, nextInvoiceId, todayManila } from "@/lib/domain";
 import { requireOfficer } from "@/lib/guard";
 import { ROUTES } from "@/lib/site";
 import { zMemberNo } from "@/lib/validators";
@@ -69,7 +69,7 @@ export async function decidePayerAction(
           update: { memberNo: null, kind: "회원아님", createdBy: me.email, note },
         });
         // 이전에 회원으로 연결돼 있었다면 거래의 회원 표시를 되돌린다.
-        const unlinked = prev?.memberNo ? await unlinkTransactions(tx, alias) : 0;
+        const unlinked = prev?.memberNo ? await unlinkTransactions(tx, alias, prev.memberNo) : 0;
         await appendAuditLog(tx, {
           actor: me.email,
           tableName: "PayerAlias",
@@ -122,6 +122,7 @@ export async function decidePayerAction(
     }
 
     const first = await earliestDateFor(alias);
+    const duesCategory = cfgStr(await loadSettings(prisma), "기본.과목코드.회비", "R100");
 
     const result = await prisma.$transaction(async (tx) => {
       if (createdNew) {
@@ -153,10 +154,10 @@ export async function decidePayerAction(
       });
 
       // 이전에 다른 회원에게 붙어 있었다면 먼저 떼어낸다 — 두 회원에게 같은 돈이 잡히면 안 된다.
-      if (prev?.memberNo && prev.memberNo !== memberNo) await unlinkTransactions(tx, alias);
+      if (prev?.memberNo && prev.memberNo !== memberNo) await unlinkTransactions(tx, alias, prev.memberNo);
 
       const linked = await linkTransactions(tx, alias, memberNo);
-      const dues = await syncImportDues(tx, memberNo, me.email);
+      const dues = await syncImportDues(tx, memberNo, me.email, duesCategory);
 
       await appendAuditLog(tx, {
         actor: me.email,
@@ -218,24 +219,55 @@ async function importReceiptsOf(tx: Tx, alias: string): Promise<string[]> {
   return rows.map((r) => r.receiptNo as string);
 }
 
+/**
+ * [2026-12-14] 임포트 거래 + 장부에 직접 적었는데 회원이 비어 있는 같은 이름의 수입.
+ * 직접 입력분은 상대방명(counterpartyName)이 표기와 정확히 같을 때만 붙인다.
+ */
 async function linkTransactions(tx: Tx, alias: string, memberNo: string): Promise<number> {
   const receiptNos = await importReceiptsOf(tx, alias);
-  if (receiptNos.length === 0) return 0;
-  const res = await tx.transaction.updateMany({
-    where: { receiptNo: { in: receiptNos }, direction: "IN" },
+  const imported =
+    receiptNos.length === 0
+      ? 0
+      : (
+          await tx.transaction.updateMany({
+            where: { receiptNo: { in: receiptNos }, direction: "IN" },
+            data: { counterpartyMemberNo: memberNo, counterpartyType: "회원" },
+          })
+        ).count;
+  const direct = await tx.transaction.updateMany({
+    where: {
+      counterpartyName: alias,
+      counterpartyMemberNo: null,
+      direction: "IN",
+      importRows: { none: {} },
+    },
     data: { counterpartyMemberNo: memberNo, counterpartyType: "회원" },
   });
-  return res.count;
+  return imported + direct.count;
 }
 
-async function unlinkTransactions(tx: Tx, alias: string): Promise<number> {
+/** 판정을 바꿀 때 — 이 표기로 이전 회원에게 붙어 있던 거래를 뗀다(직접 입력분 포함). */
+async function unlinkTransactions(tx: Tx, alias: string, prevMemberNo: string): Promise<number> {
   const receiptNos = await importReceiptsOf(tx, alias);
-  if (receiptNos.length === 0) return 0;
-  const res = await tx.transaction.updateMany({
-    where: { receiptNo: { in: receiptNos }, direction: "IN" },
+  const imported =
+    receiptNos.length === 0
+      ? 0
+      : (
+          await tx.transaction.updateMany({
+            where: { receiptNo: { in: receiptNos }, direction: "IN" },
+            data: { counterpartyMemberNo: null, counterpartyType: "비회원" },
+          })
+        ).count;
+  const direct = await tx.transaction.updateMany({
+    where: {
+      counterpartyName: alias,
+      counterpartyMemberNo: prevMemberNo,
+      direction: "IN",
+      importRows: { none: {} },
+    },
     data: { counterpartyMemberNo: null, counterpartyType: "비회원" },
   });
-  return res.count;
+  return imported + direct.count;
 }
 
 /** 이 표기의 임포트 행 중 가장 이른 날짜. 없으면 null. */
@@ -268,7 +300,12 @@ type DuesSync = {
  * ★ 고지를 쓸 때마다 회원 기간을 맞춘다(syncMembershipPeriod) — 완납이 되면 완납일부터 1년,
  *   부분납으로 내려가면 지운다. 연도 오름차순으로 돌기 때문에 앞 해 기간에 뒤 해가 이어붙는다.
  */
-async function syncImportDues(tx: Tx, memberNo: string, actor: string): Promise<DuesSync> {
+async function syncImportDues(
+  tx: Tx,
+  memberNo: string,
+  actor: string,
+  duesCategory: string,
+): Promise<DuesSync> {
   const member = await tx.member.findUnique({
     where: { memberNo },
     select: { name: true, duesGrade: true },
@@ -280,7 +317,11 @@ async function syncImportDues(tx: Tx, memberNo: string, actor: string): Promise<
       counterpartyMemberNo: memberNo,
       status: "POSTED",
       direction: "IN",
-      importRows: { some: { blockType: "회비수입" } },
+      // 임포트 회비수입 블록 + 장부에 직접 적은 회비(과목코드 = 설정 '기본.과목코드.회비')
+      OR: [
+        { importRows: { some: { blockType: "회비수입" } } },
+        { categoryCode: duesCategory, importRows: { none: {} } },
+      ],
     },
     select: { receiptNo: true, fiscalYear: true, amountPhp: true, date: true },
     orderBy: [{ date: "asc" }, { seq: "asc" }],

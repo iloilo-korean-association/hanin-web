@@ -24,7 +24,7 @@ import {
   type StatItem,
 } from "@/components/ui";
 import { prisma } from "@/lib/db";
-import { BLOCK_DIRECTION, formatMoney } from "@/lib/domain";
+import { BLOCK_DIRECTION, cfgStr, formatMoney, loadSettings } from "@/lib/domain";
 import { isGuardError, requireOfficer } from "@/lib/guard";
 import { ROUTES } from "@/lib/site";
 
@@ -35,6 +35,9 @@ import { PayerDecisionForm } from "./PayerDecisionForm";
  *
  * 엑셀에는 "이름" 만 있다. 누구인지는 총무만 안다. 이 화면에서 표기 하나하나를
  * ① 기존 회원 ② 새 회원 ③ 회원 아님 중 하나로 정한다.
+ *
+ * [2026-12-14] 엑셀 임포트 행뿐 아니라 **장부에 직접 적었는데 회원이 연결되지 않은 수입**도
+ *   같은 목록에 올린다(상대방명 기준). 예전 엑셀 임포트 기록은 대표 지시로 지웠다.
  *
  * ★ 연결하면 그 표기의 **전 거래**(연도 무관) 상대방회원번호가 한꺼번에 갱신되고,
  *   회비수입 블록 합계로 06_회비고지가 연도별 소급 기록된다.
@@ -109,6 +112,8 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
     years: Set<string>;
     duesCount: number;
     appliedCount: number;
+    /** 장부에 직접 적었는데 회원이 연결되지 않은 수입 건수 */
+    pendingDirect: number;
   };
   const aggMap = new Map<string, Agg>();
   for (const r of rows) {
@@ -120,6 +125,7 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
       years: new Set<string>(),
       duesCount: 0,
       appliedCount: 0,
+      pendingDirect: 0,
     };
     a.count += 1;
     if (r.currency === "KRW") a.krw += r.amount;
@@ -130,6 +136,41 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
     aggMap.set(r.payerName, a);
   }
 
+  /* ── 장부 직접 입력 수입 중 회원이 연결되지 않은 것 (임포트로 만든 거래는 위에서 셌다) ── */
+  const duesCategory = cfgStr(await loadSettings(prisma), "기본.과목코드.회비", "R100");
+  const directTx = await prisma.transaction.findMany({
+    where: {
+      direction: "IN",
+      status: "POSTED",
+      counterpartyMemberNo: null,
+      counterpartyName: { not: "" },
+      importRows: { none: {} },
+    },
+    select: { counterpartyName: true, amount: true, currency: true, date: true, categoryCode: true },
+  });
+  for (const t of directTx) {
+    const name = t.counterpartyName.trim();
+    if (!name) continue;
+    const a = aggMap.get(name) ?? {
+      alias: name,
+      count: 0,
+      php: 0,
+      krw: 0,
+      years: new Set<string>(),
+      duesCount: 0,
+      appliedCount: 0,
+      pendingDirect: 0,
+    };
+    a.count += 1;
+    if (t.currency === "KRW") a.krw += t.amount;
+    else a.php += t.amount;
+    if (t.date) a.years.add(t.date.slice(0, 4));
+    if (t.categoryCode === duesCategory) a.duesCount += 1;
+    a.appliedCount += 1;
+    a.pendingDirect += 1;
+    aggMap.set(name, a);
+  }
+
   const aliases = await prisma.payerAlias.findMany({
     select: { alias: true, memberNo: true, kind: true, note: true },
   });
@@ -138,7 +179,13 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
   const all = [...aggMap.values()].sort(
     (a, b) => b.count - a.count || (a.alias < b.alias ? -1 : 1),
   );
-  const undecided = all.filter((a) => !aliasMap.has(a.alias));
+  // 회원으로 연결해 둔 표기라도 그 뒤 장부에 회원 없이 적힌 수입이 생기면 다시 올린다
+  // (연결 버튼을 한 번 더 누르면 그 거래에도 회원번호가 붙는다).
+  const needsLink = (a: { alias: string; pendingDirect: number }) => {
+    const d = aliasMap.get(a.alias);
+    return !d || (d.kind === "회원" && a.pendingDirect > 0);
+  };
+  const undecided = all.filter(needsLink);
   const decided = all.filter((a) => aliasMap.has(a.alias));
 
   const view = one(sp.view) === "all" ? "all" : "undecided";
@@ -181,7 +228,7 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
           { href: ROUTES.officer, label: "임원" },
           { href: `${ROUTES.officer}/ledger-import`, label: "장부 가져오기" },
         ]}
-        description="엑셀에 적힌 납부자 이름을 회원에 이어 줍니다. 한 번 정해 두면 연도가 달라도 같은 표기는 자동으로 같은 회원으로 처리됩니다."
+        description="장부(엑셀 가져오기·직접 입력)에 회원 없이 적힌 납부자 이름을 회원에 이어 줍니다. 회원이 연결되지 않은 납부자만 여기 올라옵니다."
         actions={<LinkButton href={`${ROUTES.officer}/ledger-import`}>배치 목록으로</LinkButton>}
       />
 
@@ -264,12 +311,12 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
                 icon="🔗"
                 title={
                   all.length === 0
-                    ? "임포트된 수입 행이 없습니다"
+                    ? "회원 연결이 필요한 납부자가 없습니다"
                     : "미판정 표기가 남아 있지 않습니다"
                 }
                 description={
                   all.length === 0
-                    ? "먼저 장부 가져오기에서 엑셀을 업로드해 주십시오."
+                    ? "장부의 수입은 모두 회원과 연결되어 있습니다. 회원 없이 이름만 적힌 수입이 생기면 여기 올라옵니다."
                     : "모든 납부자 표기가 회원 연결 또는 회원 아님으로 정리되었습니다."
                 }
               />
@@ -298,6 +345,7 @@ export default async function PayerLinkPage({ searchParams }: { searchParams: SP
                             <span className="font-semibold break-words">{a.alias}</span>
                             <span className="block text-sm text-ink-muted">
                               회비 {a.duesCount}건 · 반영됨 {a.appliedCount}건
+                              {a.pendingDirect > 0 ? ` · 장부 회원 미연결 ${a.pendingDirect}건` : ""}
                             </span>
                           </TD>
                           <TD numeric>{a.count}</TD>
