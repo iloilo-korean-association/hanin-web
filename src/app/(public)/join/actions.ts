@@ -7,6 +7,7 @@ import {
   addDays,
   cfgNum,
   cfgStr,
+  duesKrwTableFrom,
   duesTableFrom,
   fiscalYearOf,
   findMemberDuplicate,
@@ -74,6 +75,8 @@ export interface JoinOk {
   fiscalYear: number;
   duesGrade: string;
   billedAmount: number;
+  /** 원화로 낼 때의 금액 (설정 '회비원화.<등급>'). 없으면 null */
+  billedAmountKrw: number | null;
   billedOn: string;
   dueOn: string;
   /** 환영 메일을 발송함에 넣었는가 (알림 미동의면 false) */
@@ -117,6 +120,7 @@ export async function submitJoin(_prev: JoinState, formData: FormData): Promise<
       fiscalYear: inv?.fiscalYear ?? fiscalYearOf(todayManila()),
       duesGrade: already.duesGrade,
       billedAmount: inv?.billedAmount ?? 0,
+      billedAmountKrw: null,
       billedOn: inv?.billedOn ?? todayManila(),
       dueOn: inv?.dueOn ?? todayManila(),
       mailQueued: already.notifyConsent,
@@ -356,6 +360,7 @@ export async function submitJoin(_prev: JoinState, formData: FormData): Promise<
     fiscalYear,
     duesGrade: input.duesGrade,
     billedAmount,
+    billedAmountKrw: billedAmount > 0 ? (duesKrwTableFrom(settings)[input.duesGrade] ?? null) : null,
     billedOn: today,
     dueOn,
     mailQueued,

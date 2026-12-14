@@ -329,7 +329,15 @@ function JoinSuccess({
         <CardHeader title={`${state.fiscalYear}년 연회비 안내`} />
         <CardBody>
           <StatLine label="회원 구분" value={state.duesGrade} />
-          <StatLine label="고지 금액" value={formatPeso(state.billedAmount)} tone="expense" />
+          <StatLine
+            label="고지 금액"
+            value={
+              state.billedAmountKrw
+                ? `${formatPeso(state.billedAmount)} 또는 ${state.billedAmountKrw.toLocaleString("ko-KR")}원`
+                : formatPeso(state.billedAmount)
+            }
+            tone="expense"
+          />
           <StatLine label="고지일" value={state.billedOn} />
           <StatLine label="납기일" value={state.dueOn} />
           <p className="mt-3 text-sm text-ink-muted">

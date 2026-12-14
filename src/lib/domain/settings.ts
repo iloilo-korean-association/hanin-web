@@ -1,5 +1,5 @@
 import type { Db } from "../db";
-import { toInt } from "./money";
+import { formatMoney, toInt } from "./money";
 import { DEFAULT_APPROVAL_CONFIG, type ApprovalConfig } from "./approval";
 import type { PayeePolicy } from "../validators/enums";
 
@@ -109,6 +109,29 @@ export function duesTableFrom(s: SettingMap): Record<string, number> {
     if (k.startsWith("회비단가.")) out[k.slice("회비단가.".length)] = toInt(v);
   }
   return out;
+}
+
+/**
+ * 원화 회비표. '회비원화.정회원' → 50000.
+ * 페소 대신 원화로 낼 때의 금액이다(대표 결정 2026-12-14: "2,000페소 또는 5만원").
+ * ★ 키 접두를 '회비단가.' 로 쓰지 마라 — duesTableFrom 이 회비등급으로 읽어 버린다.
+ * 키가 없으면 원화 금액을 표시하지 않는다(지어내지 않는다).
+ */
+export function duesKrwTableFrom(s: SettingMap): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of s) {
+    if (k.startsWith("회비원화.")) {
+      const n = toInt(v);
+      if (n > 0) out[k.slice("회비원화.".length)] = n;
+    }
+  }
+  return out;
+}
+
+/** 회비 표기. "₱2,000 또는 50,000원" — 원화 금액이 없으면 "₱2,000". */
+export function duesAmountLabel(php: number, krw?: number | null): string {
+  const p = "₱" + formatMoney(php);
+  return krw && krw > 0 ? `${p} 또는 ${formatMoney(krw)}원` : p;
 }
 
 /** 현금 2인 확인 임계액 (I4). */

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Alert, Card, CardBody, CardHeader, formatPeso, PageContainer, PageHeader, Stack } from "@/components/ui";
+import { Alert, Card, CardBody, CardHeader, PageContainer, PageHeader, Stack } from "@/components/ui";
 import { prisma } from "@/lib/db";
-import { cfgStr, duesTableFrom, loadSettings } from "@/lib/domain";
+import { cfgStr, duesAmountLabel, duesKrwTableFrom, duesTableFrom, loadSettings } from "@/lib/domain";
 import { ORG_NAME, ROUTES } from "@/lib/site";
 
 import { PrivacyConsentFull, type DpoContact } from "../_consent";
@@ -62,6 +62,7 @@ export default async function JoinPage() {
   // 설정에 키가 없으면 null 로 넘겨 금액 없이 안내한다(없는 금액을 지어내지 않는다).
   const duesTable = duesTableFrom(settings);
   const regularFee = "정회원" in duesTable ? duesTable["정회원"] : null;
+  const regularKrw = duesKrwTableFrom(settings)["정회원"] ?? null;
 
   return (
     <PageContainer>
@@ -71,7 +72,7 @@ export default async function JoinPage() {
         description={
           // 회원 구분을 고르지 않는 대신 한 줄로 알린다. 금액은 설정값(회비단가.정회원).
           regularFee !== null
-            ? `이름·연락처·이메일·비밀번호 4가지만 적으시면 됩니다(영문 이름은 선택). 가입하시면 정회원(연회비 ${formatPeso(regularFee)})으로 등록됩니다. 회비는 회계연도(12월 1일~다음 해 11월 30일) 단위입니다(정관 제14조). 준회원·특별회원(외국인)은 총무에게 말씀해 주십시오.`
+            ? `이름·연락처·이메일·비밀번호 4가지만 적으시면 됩니다(영문 이름은 선택). 가입하시면 정회원(연회비 ${duesAmountLabel(regularFee, regularKrw)})으로 등록됩니다. 회비는 회계연도(12월 1일~다음 해 11월 30일) 단위입니다(정관 제14조). 준회원·특별회원(외국인)은 총무에게 말씀해 주십시오.`
             : "이름·연락처·이메일·비밀번호 4가지만 적으시면 됩니다(영문 이름은 선택). 가입하시면 정회원으로 등록됩니다. 준회원·특별회원(외국인)은 총무에게 말씀해 주십시오."
         }
         breadcrumb={[{ href: ROUTES.home, label: "홈" }]}

@@ -15,6 +15,7 @@ import {
   StatLine,
 } from "@/components/ui";
 import { prisma } from "@/lib/db";
+import { duesAmountLabel, duesKrwTableFrom, duesTableFrom, loadSettings } from "@/lib/domain";
 import { ORG_NAME, ROUTES, absoluteUrl } from "@/lib/site";
 import { SERVICE_CATEGORIES } from "@/lib/validators";
 
@@ -47,6 +48,11 @@ export default async function ServicesPage() {
     where: { isPublic: true, status: "운영중" },
     orderBy: [{ sortOrder: "asc" }, { serviceId: "asc" }],
   });
+
+  // 연회비는 임원이 회비고지 화면에서 정한 설정값을 그대로 보여 준다 — 하드코딩 금지.
+  const settings = await loadSettings(prisma);
+  const php = duesTableFrom(settings)["정회원"];
+  const feeLabel = php !== undefined ? duesAmountLabel(php, duesKrwTableFrom(settings)["정회원"]) : null;
 
   // 분류는 enums 의 순서(행정지원 → 생활정착 → 긴급지원 → 교육문화 → 기타)대로 보여준다.
   const byCategory = SERVICE_CATEGORIES.map((category) => ({
@@ -172,7 +178,7 @@ export default async function ServicesPage() {
               계속 넓혀 가겠습니다.
             </p>
             <p className="mt-3 flex flex-wrap gap-2">
-              <LinkButton href={ROUTES.join}>회원 가입 (연회비 ₱1,500)</LinkButton>
+              <LinkButton href={ROUTES.join}>{feeLabel ? `회원 가입 (연회비 ${feeLabel})` : "회원 가입"}</LinkButton>
               <LinkButton href={ROUTES.bylaws} variant="ghost">
                 한인회 정관 보기
               </LinkButton>

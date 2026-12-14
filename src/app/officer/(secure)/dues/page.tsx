@@ -25,12 +25,20 @@ import {
   type StatItem,
 } from "@/components/ui";
 import { prisma } from "@/lib/db";
-import { formatPeriod, isFyClosed, loadSettings, todayManila } from "@/lib/domain";
+import {
+  duesAmountLabel,
+  duesKrwTableFrom,
+  formatPeriod,
+  isFyClosed,
+  loadSettings,
+  todayManila,
+} from "@/lib/domain";
 import { isGuardError, requireOfficer } from "@/lib/guard";
 import { ROUTES } from "@/lib/site";
-import { duesIssueSchema, firstIssue } from "@/lib/validators";
+import { DUES_GRADES, duesIssueSchema, firstIssue } from "@/lib/validators";
 
 import { DuesIssueForm } from "./DuesIssueForm";
+import { DuesRateForm, type DuesRateRow } from "./DuesRateForm";
 import { duesContextFrom, loadDuesPlan } from "./plan-data";
 
 /**
@@ -135,6 +143,17 @@ export default async function DuesPage() {
   ];
 
   const rateEntries = Object.entries(ctx.duesTable);
+  const krwTable = duesKrwTableFrom(settings);
+  const rateRows: DuesRateRow[] = DUES_GRADES.map((g) => ({
+    grade: g,
+    php: g in ctx.duesTable ? ctx.duesTable[g] : null,
+    krw: krwTable[g] ?? null,
+  }));
+  const rateReadOnly = !canWrite
+    ? me.isAuditor
+      ? "감사 계정은 읽기 전용입니다."
+      : '"입력권" 이 있는 임원만 회비 금액을 바꿀 수 있습니다.'
+    : null;
 
   return (
     <PageContainer wide>
@@ -142,7 +161,7 @@ export default async function DuesPage() {
         title="회비고지"
         titleEn="Dues Invoices"
         breadcrumb={[{ href: ROUTES.officer, label: "임원" }]}
-        description={`${fy} 회계연도 회비고지가 없는 활동 회원에게 고지를 한 번에 만듭니다. 이미 있는 고지는 건드리지 않고, 메일은 보내지 않습니다.`}
+        description={`회비 금액을 정하고, ${fy} 회계연도 회비고지가 없는 활동 회원에게 고지를 한 번에 만듭니다. 메일은 보내지 않습니다.`}
       />
 
       <Stack gap="md">
@@ -180,6 +199,17 @@ export default async function DuesPage() {
           </Alert>
         ) : null}
 
+        <Card as="section">
+          <CardHeader
+            title="회비 금액 설정"
+            headingLevel={2}
+            description="회원 가입 화면·서비스 안내·회비고지에 쓰이는 연회비입니다. 바꾸면 홈페이지에 바로 반영되고, 감사로그에 남습니다."
+          />
+          <CardBody>
+            <DuesRateForm rows={rateRows} fiscalYear={fy} readOnlyReason={rateReadOnly} />
+          </CardBody>
+        </Card>
+
         <StatGrid label={`${fy} 회비고지 생성 미리보기`} items={stats} />
 
         <Card as="section">
@@ -204,7 +234,7 @@ export default async function DuesPage() {
                 label="회비 단가 (설정 '회비단가.*')"
                 value={
                   rateEntries.length
-                    ? rateEntries.map(([g, v]) => `${g} ${formatPeso(v)}`).join(" · ")
+                    ? rateEntries.map(([g, v]) => `${g} ${duesAmountLabel(v, krwTable[g])}`).join(" · ")
                     : "설정 없음"
                 }
               />
