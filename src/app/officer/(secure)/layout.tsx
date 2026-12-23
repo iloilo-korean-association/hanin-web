@@ -99,6 +99,11 @@ export default async function SecureOfficerLayout({ children }: { children: Reac
       blocked: writeBlocked ?? (me.can("행사관리") ? null : '"행사관리" 권한이 없습니다.'),
     },
     {
+      href: `${ROUTES.officer}/notices`,
+      label: "공지",
+      blocked: writeBlocked ?? (me.can("행사관리") ? null : '"행사관리" 권한이 없습니다.'),
+    },
+    {
       href: `${ROUTES.officer}/services`,
       label: "서비스",
       blocked: writeBlocked ?? (me.can("서비스관리") ? null : '"서비스관리" 권한이 없습니다.'),

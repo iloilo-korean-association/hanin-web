@@ -31,6 +31,7 @@ import {
   type AccountRow,
   type CategoryRow,
   type FundRow,
+  type Notice,
   type TxRow,
 } from "@/lib/domain";
 import { absoluteUrl, ORG_NAME, ORG_NAME_EN, ORG_TAGLINE, ROUTES } from "@/lib/site";
@@ -202,25 +203,23 @@ export default async function HomePage() {
             />
           ) : (
             <ul className="flex flex-col gap-3">
-              {notices.map((n) => (
-                <li key={n.title}>
-                  <Card as="article">
-                    <CardBody>
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        {n.date ? (
-                          <time dateTime={n.date} className="text-sm tnum text-ink-muted">
-                            {n.date}
-                          </time>
-                        ) : null}
-                        <h3 className="text-lg">{n.title}</h3>
-                      </div>
-                      {n.body ? <p className="mt-1.5 text-ink-soft">{n.body}</p> : null}
-                    </CardBody>
-                  </Card>
-                </li>
+              {notices.slice(0, HOME_NOTICES).map((n) => (
+                <NoticeCard key={n.key} notice={n} />
               ))}
             </ul>
           )}
+          {notices.length > HOME_NOTICES ? (
+            <details className="mt-3">
+              <summary className="inline-flex min-h-touch cursor-pointer items-center font-semibold text-brand-700">
+                지난 공지 {notices.length - HOME_NOTICES}건 더 보기
+              </summary>
+              <ul className="mt-2 flex flex-col gap-3">
+                {notices.slice(HOME_NOTICES).map((n) => (
+                  <NoticeCard key={n.key} notice={n} />
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
 
         {/* ── 무엇을 하는 곳인가 ───────────────────────────────────────────── */}
@@ -325,5 +324,28 @@ export default async function HomePage() {
         </nav>
       </Stack>
     </PageContainer>
+  );
+}
+
+/** 홈에 펼쳐 두는 공지 수. 나머지는 "지난 공지 더 보기" 안에 접힌다. */
+const HOME_NOTICES = 5;
+
+function NoticeCard({ notice: n }: { notice: Notice }) {
+  return (
+    <li>
+      <Card as="article">
+        <CardBody>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {n.date ? (
+              <time dateTime={n.date} className="text-sm tnum text-ink-muted">
+                {n.date}
+              </time>
+            ) : null}
+            <h3 className="text-lg break-words">{n.title}</h3>
+          </div>
+          {n.body ? <p className="mt-1.5 whitespace-pre-line break-words text-ink-soft">{n.body}</p> : null}
+        </CardBody>
+      </Card>
+    </li>
   );
 }

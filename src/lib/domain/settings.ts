@@ -151,15 +151,24 @@ export function hotlineFrom(s: SettingMap): { number: string | null; ready: bool
   return { number: ready ? raw : null, ready, fallback: "911" };
 }
 
-/** 홈 화면 공지 1~3. 형식 "yyyy-MM-dd|제목|내용". 코드는 3개만 읽는다. */
-export function noticesFrom(s: SettingMap): { date: string; title: string; body: string }[] {
-  const out: { date: string; title: string; body: string }[] = [];
-  for (const i of [1, 2, 3]) {
-    const raw = String(s.get(`웹앱.공지${i}`) ?? "").trim();
-    if (!raw) continue;
-    const [date = "", title = "", body = ""] = raw.split("|");
-    if (!title) continue;
-    out.push({ date: date.trim(), title: title.trim(), body: body.trim() });
+/** 홈 공지는 Setting 한 행에 한 건씩 있다. 키 '웹앱.공지<번호>', 값 '날짜|제목|내용'. */
+export const NOTICE_KEY_PREFIX = "웹앱.공지";
+export type Notice = { key: string; date: string; title: string; body: string };
+
+/** 홈 공지 목록 — 최신순. 값이 비었거나 제목이 없는 행은 건너뛴다. */
+export function noticesFrom(s: SettingMap): Notice[] {
+  const out: Notice[] = [];
+  for (const [key, value] of s) {
+    if (!key.startsWith(NOTICE_KEY_PREFIX)) continue;
+    const [date = "", title = "", ...body] = String(value ?? "").split("|");
+    if (!title.trim()) continue;
+    // 내용에 '|' 가 들어가도 잘리지 않게 나머지를 다시 잇는다.
+    out.push({ key, date: date.trim(), title: title.trim(), body: body.join("|").trim() });
   }
-  return out;
+  return out.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.key < b.key ? 1 : -1));
+}
+
+/** 공지 한 건을 Setting.value 로. 제목의 '|' 는 구분자와 겹치므로 전각으로 바꾼다. */
+export function noticeValue(n: { date: string; title: string; body: string }): string {
+  return [n.date, n.title.replace(/\|/g, "｜"), n.body].join("|");
 }
