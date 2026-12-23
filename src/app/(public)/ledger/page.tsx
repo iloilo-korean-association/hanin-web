@@ -8,7 +8,6 @@ import {
   Card,
   CardBody,
   CardHeader,
-  ConflictBadge,
   EmptyState,
   Field,
   LinkButton,
@@ -18,7 +17,6 @@ import {
   Stack,
   StatGrid,
   StatLine,
-  StatusBadge,
   TBody,
   TD,
   TH,
@@ -36,7 +34,6 @@ import {
   buildPublicLedger,
   buildRealNameList,
   cfgStr,
-  evaluateConflict,
   fiscalMonthKey,
   fiscalYearEnd,
   fiscalYearOf,
@@ -59,7 +56,7 @@ import { Anchor } from "../_components/anchor";
 export const metadata: Metadata = {
   title: "공개 회계",
   description:
-    "일로일로 한인회의 회비와 기부금이 어디에 쓰였는지 건별로 전액 공개합니다. 임원 이해관계 거래는 지분율까지 함께 표시합니다.",
+    "일로일로 한인회의 수입·지출 합계와 계좌·기금 잔액을 공개합니다. 건별 내역은 회원 로그인 후 보실 수 있습니다.",
   alternates: { canonical: "/ledger" },
   openGraph: {
     type: "article",
@@ -68,7 +65,7 @@ export const metadata: Metadata = {
     siteName: ORG_NAME,
     title: `공개 회계 · ${ORG_NAME}`,
     description:
-      "지출은 건별 전액 공개. 수입은 집계만. 영수증번호는 결번 없이 1번부터, 거래는 삭제되지 않습니다.",
+      "총수입·총지출·잔액을 누구나 볼 수 있습니다. 영수증번호는 결번 없이 1번부터, 거래는 삭제되지 않습니다.",
     // ★ 페이지에서 openGraph 를 정의하면 루트의 og:image 가 통째로 사라진다(curl 로 확인).
     //   그래서 이 화면 전용 카드(ledger/og/route.tsx)를 직접 가리킨다.
     //   그 카드에는 총수입·총지출·잔액이 실제 숫자로 찍힌다 — 링크만 봐도 내용이 보인다.
@@ -77,7 +74,7 @@ export const metadata: Metadata = {
         url: "/ledger/og",
         width: 1200,
         height: 630,
-        alt: `${ORG_NAME} 공개 회계 — 지출 건별 전액 공개`,
+        alt: `${ORG_NAME} 공개 회계 — 수입·지출·잔액`,
       },
     ],
   },
@@ -118,7 +115,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
   const month = (MONTHS as readonly string[]).includes(askedMonth) ? askedMonth : "";
   const monthKey = month ? fiscalMonthKey(fy, month) : "";
 
-  const [txs, accounts, funds, categories, members, vendors, conflicts, officers, events, cashCounts] =
+  const [txs, accounts, funds, categories, members, vendors, conflicts, events, cashCounts] =
     await Promise.all([
       prisma.transaction.findMany({ where: { fiscalYear: fy }, orderBy: { seq: "asc" } }),
       prisma.account.findMany(),
@@ -128,7 +125,6 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
       prisma.member.findMany({ select: { name: true } }),
       prisma.vendor.findMany(),
       prisma.conflictOfInterest.findMany(),
-      prisma.officer.findMany(),
       prisma.event.findMany({ orderBy: { startsAt: "asc" } }),
       prisma.cashCount.findMany({ orderBy: { countedAt: "desc" } }),
     ]);
@@ -149,7 +145,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
    * 같은 buildPublicLedger 를 그 달의 거래만으로 한 번 더 돌린다.
    * 집계 규칙(내부이체 제외·DRAFT 제외·수취인 마스킹)이 연간과 한 글자도 달라지지 않게 하려고
    * 여기서 새 집계 함수를 만들지 않았다.
-   * ★ 이 결과에서 쓰는 것은 수입·지출·수지·과목별 수입·지출목록뿐이다.
+   * ★ 이 결과에서 쓰는 것은 수입·지출·수지·과목별 수입뿐이다.
    *   잔액과 결번검사는 한 달만 잘라 보면 의미가 없으므로 연간 것을 쓴다.
    */
   const monthLedger: PublicLedger | null = monthKey
@@ -175,34 +171,6 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
   const asOf = today >= fiscalYearStart(fy) && today <= fiscalYearEnd(fy) ? today : fiscalYearEnd(fy);
   /** 이 회계연도에 이 시스템으로 기록된 거래가 하나도 없는가 (도입 이전 연도 등) */
   const emptyYear = txs.length === 0;
-
-  /* ── 지출 행별 이해관계 배지 ──────────────────────────────────────────
-     공개 목록의 수취인은 이미 마스킹된 값이라 그것으로는 대조할 수 없다.
-     그래서 원본 거래의 상대방명으로 서버에서 판정하고, 영수증번호로만 화면에 연결한다.
-     (원본 이름은 화면으로 나가지 않는다.) */
-  const conflictByReceipt = new Map<
-    string,
-    { officer: string; relation: string; stakePct: number | null }
-  >();
-  const conflictById = new Map(conflicts.map((c) => [c.conflictId, c]));
-
-  for (const t of txs) {
-    if (t.direction !== "OUT") continue;
-    if (!t.relatedParty) continue;
-    const verdict = evaluateConflict(
-      { counterpartyName: t.counterpartyName },
-      vendors,
-      conflicts,
-      officers,
-    );
-    const first = verdict.relatedOfficers[0];
-    const declared = verdict.conflictId ? conflictById.get(verdict.conflictId) : undefined;
-    conflictByReceipt.set(t.receiptNo, {
-      officer: first ? `${first.name || "임원"}${first.role ? ` ${first.role}` : ""}` : "임원 관련",
-      relation: declared?.relationType || (verdict.undetermined ? "판정 불가" : "이해관계 신고"),
-      stakePct: verdict.ownershipPct,
-    });
-  }
 
   /* ── 기금 분리 — 일반회계와 지정기부를 절대 한 숫자로 합치지 않는다 ──── */
   const generalFunds = yearLedger.funds.filter((f) => f.kind !== "지정");
@@ -276,9 +244,8 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
         breadcrumb={[{ href: ROUTES.home, label: "홈" }]}
         description={
           <>
-            지출은 <b>한 건도 빠짐없이</b> 금액까지 공개합니다. 수입은 누가 냈는지 드러나지 않도록
-            과목별·월별 <b>집계로만</b> 공개합니다. 임원과 이해관계가 있는 거래는 지분율까지 함께
-            표시합니다.
+            한인회의 총수입·총지출과 계좌·기금 잔액을 누구나 볼 수 있게 공개합니다. 건별 수입·지출
+            내역은 <b>회원으로 로그인</b>하시면 보실 수 있습니다.
           </>
         }
         actions={
@@ -332,7 +299,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
               ["#integrity", "투명성 지표"],
               ["#monthly", "월별 추이"],
               ["#income", "수입 (집계)"],
-              ["#expense", "지출 (건별)"],
+              ["#detail", "건별 내역 (회원)"],
               ["#accounts", "계좌 잔액"],
               ["#fundsec", "기금 현황"],
               ["#donation", "기부"],
@@ -446,7 +413,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
                 labelEn: "Expense",
                 value: formatPeso(scoped.totalExpense),
                 tone: "expense",
-                sub: `건별 ${scoped.expenses.filter((e) => !e.voided).length}건 아래 전액 공개`,
+                sub: `확정 지출 ${scoped.expenses.filter((e) => !e.voided && !e.internalTransfer).length}건 기준`,
               },
               {
                 label: "수지차",
@@ -463,7 +430,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
               현금함의 돈을 통장에 넣는 것처럼 한인회 안에서만 오간 돈은 수입에도 지출에도 넣지
               않습니다. 넣으면 “얼마 걷어서 얼마 썼나”가 부풀려집니다. {fy}년 내부이체{" "}
               <b>{yearLedger.metrics.internalTransferCount}건 · {formatPeso(yearLedger.metrics.internalTransferAmount)}</b>
-              은 아래 지출 목록에 <b>남아 있지만</b> 위 합계에서는 빠져 있습니다.
+              은 위 합계에서 빠져 있습니다.
             </Alert>
             <Alert tone="warn" title="미확정(DRAFT) 거래는 합계에 넣지 않습니다">
               증빙이 없거나 현금 고액에 2인 확인이 끝나지 않은 거래는 확정되지 않습니다. {fy}년
@@ -606,159 +573,18 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
           </Card>
         </Anchor>
 
-        {/* ══ 지출 (건별 전액 공개) ══════════════════════════════════════ */}
-        <Anchor id="expense">
+        {/* ══ 건별 내역 안내 — 목록은 회원 전용(/me/ledger). 여기에 다시 만들지 마라 ══ */}
+        <Anchor id="detail">
           <Card as="section">
             <CardHeader
-              title={`지출 — 건별 전액 공개 (${scopeLabel})`}
-              description={
-                <>
-                  확정된 지출을 한 건도 빼지 않고 보여 드립니다. 무효 처리된 거래도{" "}
-                  <b>지우지 않고 “무효”로 표시해 남깁니다</b> — 지우면 결번이 생기고, 결번이 생기면
-                  이 장부를 믿을 수 없게 됩니다.
-                </>
-              }
-              action={
-                <Badge tone="neutral">
-                  {scoped.expenses.length}건 표시
-                  {scoped.expensesTruncated > 0 ? ` · ${scoped.expensesTruncated}건 생략` : ""}
-                </Badge>
-              }
+              title="건별 수입·지출 내역"
+              description="건별 내역은 한인회 회원만 보실 수 있습니다. 회원으로 로그인하시면 개인 이름을 가린 상태로 전체 내역이 나옵니다."
             />
-  
-            {scoped.expenses.length === 0 ? (
-              <CardBody>
-                <EmptyState
-                  icon="🧾"
-                  title={`${scopeLabel}에 공개할 지출이 없습니다`}
-                  description="이 기간에 확정된 지출 거래가 아직 없습니다. 다른 기간을 선택해 보십시오."
-                  action={
-                    <LinkButton href={`${ROUTES.ledger}?fy=${fy}`}>연간 전체 보기</LinkButton>
-                  }
-                />
-              </CardBody>
-            ) : (
-              <>
-                <TableCardBody label="지출 내역">
-                  <Table caption={`${scopeLabel} 지출 전체`} captionHidden>
-                    <THead>
-                      <TR>
-                        <TH>일자</TH>
-                        <TH>영수증번호</TH>
-                        <TH>과목 · 기금</TH>
-                        <TH>수취인</TH>
-                        <TH>적요</TH>
-                        <TH numeric>금액</TH>
-                        <TH>수단</TH>
-                        <TH>증빙</TH>
-                        <TH>상태</TH>
-                      </TR>
-                    </THead>
-                    <TBody>
-                      {scoped.expenses.map((e) => {
-                        const badge = conflictByReceipt.get(e.receiptNo);
-                        const tone = e.voided
-                          ? "muted"
-                          : e.internalTransfer
-                            ? "warn"
-                            : e.relatedParty
-                              ? "conflict"
-                              : undefined;
-                        return (
-                          <TR key={e.receiptNo} tone={tone}>
-                            <TD>
-                              <time dateTime={e.date} className="tnum whitespace-nowrap">
-                                {e.date}
-                              </time>
-                            </TD>
-                            <TD className="tnum whitespace-nowrap text-sm text-ink-muted">
-                              {e.receiptNo}
-                            </TD>
-                            <TD>
-                              <span className="whitespace-nowrap">{e.categoryName}</span>
-                              {e.fundName ? (
-                                <span className="block text-sm text-ink-muted">{e.fundName}</span>
-                              ) : null}
-                            </TD>
-                            <TD>
-                              <span className="whitespace-nowrap">{e.payee}</span>
-                              <span className="block text-sm text-ink-faint">
-                                {e.counterpartyType}
-                              </span>
-                              {e.relatedParty ? (
-                                <span className="mt-1 block">
-                                  {badge ? (
-                                    <ConflictBadge
-                                      officer={badge.officer}
-                                      relation={badge.relation}
-                                      {...(badge.stakePct === null ? {} : { stakePct: badge.stakePct })}
-                                    />
-                                  ) : (
-                                    <Badge tone="conflict">이해관계자 거래</Badge>
-                                  )}
-                                </span>
-                              ) : null}
-                              {e.internalTransfer ? (
-                                <span className="mt-1 block">
-                                  <Badge tone="warn" title="한인회 자기 계좌 사이의 이동입니다">
-                                    내부이체 · 수지 제외
-                                  </Badge>
-                                </span>
-                              ) : null}
-                            </TD>
-                            <TD className="max-w-[22rem] text-sm text-ink-soft">
-                              {e.memo || <span className="text-ink-faint">—</span>}
-                              {e.voided && e.voidReason ? (
-                                <span className="mt-1 block text-danger">무효 사유 · {e.voidReason}</span>
-                              ) : null}
-                            </TD>
-                            <TD numeric className={e.voided ? "line-through" : "font-semibold"}>
-                              {formatPeso(e.amount)}
-                            </TD>
-                            <TD className="text-sm">{e.method}</TD>
-                            <TD>
-                              {e.hasEvidence ? (
-                                <Badge tone="success" title="영수증·계산서가 첨부되어 있습니다">
-                                  있음
-                                </Badge>
-                              ) : (
-                                <Badge tone="danger">없음</Badge>
-                              )}
-                            </TD>
-                            <TD>
-                              <StatusBadge status={e.voided ? "VOIDED" : "POSTED"} />
-                              {/* ★ 승인 절차를 없앤 뒤로 "여기 있다 = 결재를 거쳤다" 가 아니다.
-                                  누가 봤는지를 밖에서 확인할 수 있어야 한다. */}
-                              {!e.voided ? (
-                                <span className="mt-1 block">
-                                  {e.reviewed ? (
-                                    <Badge tone="success" title="감사가 이 거래를 확인했습니다">
-                                      감사확인
-                                    </Badge>
-                                  ) : (
-                                    <Badge tone="warn" title="아직 감사가 확인하지 않은 거래입니다">
-                                      감사 미확인
-                                    </Badge>
-                                  )}
-                                </span>
-                              ) : null}
-                              {e.edited ? (
-                                <span className="mt-1 block">
-                                  <Badge tone="neutral" title="처음 적힌 뒤 내용이 바뀌었습니다">
-                                    수정됨
-                                  </Badge>
-                                </span>
-                              ) : null}
-                            </TD>
-                          </TR>
-                        );
-                      })}
-                    </TBody>
-                  </Table>
-                </TableCardBody>
-                <ExpenseFootnote scoped={scoped} />
-              </>
-            )}
+            <CardBody>
+              <LinkButton href={ROUTES.meLedger} variant="primary">
+                회원 전용 내역 보기
+              </LinkButton>
+            </CardBody>
           </Card>
         </Anchor>
 
@@ -882,7 +708,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
                 <EmptyState
                   icon="💛"
                   title={`${fy}년에 접수된 기부가 없습니다`}
-                  description="기부해 주시면 사용 내역까지 이 화면에 전액 공개됩니다."
+                  description="기부해 주시면 기금별 접수액과 사용액이 이 화면에 나옵니다."
                   action={<LinkButton href={ROUTES.donate}>기부 안내</LinkButton>}
                 />
               </CardBody>
@@ -1097,9 +923,11 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
                   확정되지 않은 거래는 위 합계에 들어가지 않습니다.
                 </li>
                 <li>
-                  <b>이해관계 배지를 보십시오.</b> 임원이나 임원 가족이 관련된 업체와의 거래는 보라색
-                  배지와 지분율로 표시됩니다. 그 거래는 해당 임원이 결재에서 빠진 상태로 2단계 승인을
-                  거칩니다.
+                  <b>건별 내역은 회원으로 로그인해서 보십시오.</b>{" "}
+                  <Link href={ROUTES.meLedger} className="link-ika">
+                    회원 전용 내역
+                  </Link>{" "}
+                  에 수입과 지출이 한 건씩 나오고, 그 합계는 위 총수입·총지출과 같아야 합니다.
                 </li>
                 <li>
                   <b>궁금한 지출이 있으면 영수증번호를 적어 문의하십시오.</b> 회원은 누구나 원장 원본
@@ -1126,39 +954,6 @@ export default async function LedgerPage({ searchParams }: { searchParams: SP })
 /* ════════════════════════════════════════════════════════════════════════
  * 보조 컴포넌트 (이 화면 전용)
  * ══════════════════════════════════════════════════════════════════════ */
-
-/** 지출 표 아래 각주 — 공개된 지출 합계가 요약의 총지출과 같은지 화면에서 검산한다. */
-function ExpenseFootnote({ scoped }: { scoped: PublicLedger }) {
-  return (
-    <CardBody className="border-t border-line-soft">
-      <p className="text-sm text-ink-muted">
-        표시 {scoped.expenses.length}건
-        {scoped.expensesTruncated > 0
-          ? ` · 화면 한도를 넘어 ${scoped.expensesTruncated}건이 생략되었습니다. 기간을 좁혀 보십시오.`
-          : ""}
-        {" · "}
-        공개된 지출 합계{" "}
-        <b className="tnum">
-          {formatPeso(
-            scoped.expenses
-              .filter((e) => !e.voided && !e.internalTransfer)
-              .reduce((s, e) => s + e.amount, 0),
-          )}
-        </b>{" "}
-        (위 요약의 총지출과 같아야 합니다:{" "}
-        <b className="tnum">{formatPeso(scoped.totalExpense)}</b>
-        {scoped.expenses
-          .filter((e) => !e.voided && !e.internalTransfer)
-          .reduce((s, e) => s + e.amount, 0) === scoped.totalExpense ? (
-          <span className="text-success"> · 일치</span>
-        ) : (
-          <span className="text-danger"> · 불일치 — 감사에게 알려 주십시오</span>
-        )}
-        )
-      </p>
-    </CardBody>
-  );
-}
 
 /** 기금 표. 일반/지정 양쪽이 같은 모양이어야 비교가 된다. */
 function FundTable({

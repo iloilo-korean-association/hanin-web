@@ -59,7 +59,7 @@ const APPLIED: { article: string; rule: string; where: string }[] = [
   {
     article: "제20조·제21조",
     rule: "모든 수입·지출을 명료히 기록하고, 회장은 11월 30일까지 결산을 감사에게 보고합니다.",
-    where: "공개 회계 — 전 거래 공개",
+    where: "공개 회계(합계·잔액), 회원 전용 수입·지출 내역(건별)",
   },
 ];
 

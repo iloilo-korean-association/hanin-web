@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     absolute: `${ORG_NAME} — ${ORG_TAGLINE}`,
   },
   description:
-    "필리핀 일로일로 한인 커뮤니티의 공식 창구입니다. 24시간 긴급 연결·통역·동행, 회비와 기부금 전액 공개, 한인 업소 안내.",
+    "필리핀 일로일로 한인 커뮤니티의 공식 창구입니다. 24시간 긴급 연결·통역·동행, 수입·지출 공개, 한인 업소 안내.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     siteName: ORG_NAME,
     title: `${ORG_NAME} · ${ORG_NAME_EN}`,
     description:
-      "위급할 때 혼자 두지 않습니다. 회비와 기부금이 어디에 쓰였는지 건별로 전액 공개합니다.",
+      "위급할 때 혼자 두지 않습니다. 한인회의 수입·지출과 잔액을 공개합니다.",
     // ★ images 를 명시하는 이유 (직접 확인한 사실)
     //   페이지에서 openGraph 객체를 정의하면 루트 layout 의 openGraph 를 **통째로 덮어쓴다.**
     //   그때 파일 규약(src/app/opengraph-image.tsx)으로 붙던 og:image 까지 함께 사라져
@@ -114,8 +114,8 @@ export default async function HomePage() {
             일로일로에 사는 한국인이 사고·질병·재해를 당했을 때 <b>혼자 두지 않는 것</b>이 저희가
             하는 첫 번째 일입니다.
             <br />
-            회비와 기부금은 <b>한 건도 빠짐없이 공개</b>합니다. 지출은 건별 전액, 임원과 이해관계가
-            있는 거래는 지분율까지 함께 표시합니다.
+            총수입·총지출과 잔액은 <b>누구나 볼 수 있게 공개</b>하고, 건별 수입·지출 내역은 회원으로
+            로그인하시면 보실 수 있습니다.
             <br />
             총회·행사·업소 안내처럼 한인 사회가 서로를 찾는 일을 돕습니다.
           </>
@@ -256,8 +256,8 @@ export default async function HomePage() {
             <Card as="article">
               <CardHeader
                 headingLevel={3}
-                title="② 돈을 전부 공개합니다"
-                description="지출은 건별 전액. 수입은 집계."
+                title="② 돈의 흐름을 공개합니다"
+                description="합계와 잔액은 누구나, 건별 내역은 회원에게."
               />
               <CardBody>
                 <p className="text-ink-soft">
@@ -265,7 +265,7 @@ export default async function HomePage() {
                   거래도 지우지 않고 <b>무효</b>로 표시만 남깁니다.
                 </p>
                 <p className="mt-3">
-                  <Badge tone="conflict">임원 관련 거래는 지분율까지 공시</Badge>
+                  <Badge tone="conflict">임원 이해관계 신고 공시</Badge>
                 </p>
                 <p className="mt-3">
                   <Link href={ROUTES.ledger} className="link-ika font-semibold">
@@ -301,7 +301,7 @@ export default async function HomePage() {
           <p>
             누가 회비를 얼마 냈는지는 공개하지 않습니다. 미납자를 드러내지 않기 위해서이자, 필리핀
             개인정보보호법(RA 10173)과 한국 개인정보 보호법이 모두 보호하는 정보이기 때문입니다.
-            대신 <b>금액은 한 건도 숨기지 않습니다.</b> 여권번호·ACR I-Card·주민등록번호는 아예
+            건별 내역은 로그인한 회원에게만, 이름을 가려서 보여 드립니다. 여권번호·ACR I-Card·주민등록번호는 아예
             수집하지 않습니다.
           </p>
         </Alert>

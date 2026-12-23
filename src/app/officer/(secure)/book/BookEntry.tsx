@@ -440,7 +440,7 @@ export function BookEntry({
         <Card as="section">
           <CardHeader title={`수정 — ${editRow.receiptNo}`} headingLevel={2} />
           <CardBody>
-            <Alert tone="warn" title="고친 내용은 공개 장부에 그대로 나갑니다">
+            <Alert tone="warn" title="고친 내용은 회원이 보는 장부에 그대로 나갑니다">
               영수증번호는 바뀌지 않습니다. 금액을 고치면 감사로그에 CRITICAL 로 남고, 감사 확인
               도장은 취소되어 다시 확인 대기로 올라갑니다.
             </Alert>
@@ -519,13 +519,13 @@ export function BookEntry({
           <CardHeader title={`무효 처리 — ${voidRow.receiptNo}`} headingLevel={2} />
           <CardBody>
             <Alert tone="error" title="행은 지워지지 않습니다">
-              공개 장부에 줄이 그어진 채 사유와 함께 남습니다. 지우면 “그런 지출이 있었다”는 사실
+              회원이 보는 장부에 줄이 그어진 채 사유와 함께 남습니다. 지우면 “그런 지출이 있었다”는 사실
               자체가 사라지기 때문입니다(I1).
             </Alert>
             <form action={doVoid} className="mt-4">
               <input type="hidden" name="receiptNo" value={voidRow.receiptNo} />
               <input type="hidden" name="reversalDate" value={master.today} />
-              <Field label="무효 사유" htmlFor="v_reason" required hint="왜 무효인지 적으십시오. 공개됩니다.">
+              <Field label="무효 사유" htmlFor="v_reason" required hint="왜 무효인지 적으십시오. 회원에게 보입니다.">
                 <Textarea id="v_reason" name="reason" rows={2} required />
               </Field>
               <ButtonRow className="mt-4">

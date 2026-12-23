@@ -18,6 +18,8 @@ export * from "./direct-entry";
 export * from "./conflict";
 export * from "./approval";
 export * from "./ledger";
+// 회원 전용 건별 수입·지출(/me/ledger). 공개 화면에서는 부르지 마라.
+export * from "./memberLedger";
 export * from "./memberPayments";
 // 회원 자격 기간(회비 완납일부터 1년) — 기간 계산·이어붙이기·오늘 유효 기간. memberCard.ts 가 읽는다.
 export * from "./membershipPeriod";

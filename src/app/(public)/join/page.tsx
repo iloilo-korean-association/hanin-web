@@ -112,11 +112,12 @@ export default async function JoinPage() {
               <li>건강 · 종교 · 정치성향 등 민감정보 (RA 10173 sensitive personal information).</li>
             </ul>
             <p className="mt-3 text-sm text-ink-muted">
-              누가 얼마를 냈는지는 공개하지 않습니다. 한인회가 얼마를 어디에 썼는지는{" "}
+              수입·지출 합계와 잔액은{" "}
               <Link href={ROUTES.ledger} className="link-ika">
                 공개 회계
               </Link>{" "}
-              에서 건별로 전액 공개합니다.
+              에서 누구나 볼 수 있습니다. 건별 내역(회비 납부 포함)은 로그인한 회원에게만, 이름을 가려서
+              보여 드립니다.
             </p>
           </CardBody>
         </Card>

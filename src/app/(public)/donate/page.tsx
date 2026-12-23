@@ -31,14 +31,14 @@ import { DonateForm, type FundOption } from "./DonateForm";
 export const metadata: Metadata = {
   title: "기부",
   description:
-    "긴급구호·장학 기금 기부 접수. 지정하신 기금은 그 목적에만 씁니다. 사용 내역은 공개 회계에 건별로 전액 공개됩니다.",
+    "긴급구호·장학 기금 기부 접수. 지정하신 기금은 그 목적에만 씁니다. 기금별 사용액은 공개 회계에 공개됩니다.",
   alternates: { canonical: ROUTES.donate },
   openGraph: {
     type: "website",
     locale: "ko_KR",
     siteName: ORG_NAME,
     title: `기부 · ${ORG_NAME}`,
-    description: "지정 기부는 목적 외 사용이 불가능합니다. 쓴 내역은 건별로 전액 공개합니다.",
+    description: "지정 기부는 목적 외 사용이 불가능합니다. 기금별 사용액을 공개합니다.",
     url: ROUTES.donate,
     // ★ 페이지에서 openGraph 를 정의하면 루트의 og:image 가 통째로 사라진다.
     //   images 를 빼면 카톡에 링크를 붙여도 썸네일 카드가 뜨지 않는다(curl 로 확인).
@@ -87,7 +87,7 @@ export default async function DonatePage() {
       <PageHeader
         title="기부"
         titleEn="Donate"
-        description="한인회에 마음을 보태 주셔서 감사합니다. 기부금 사용 내역은 공개 장부에 전액 공개됩니다."
+        description="한인회에 마음을 보태 주셔서 감사합니다. 기금별 접수액과 사용액은 공개 회계에서 보실 수 있습니다."
         breadcrumb={[{ href: ROUTES.home, label: "홈" }]}
       />
 
@@ -133,7 +133,7 @@ export default async function DonatePage() {
         <Card>
           <CardHeader
             title="최근 기금 사용 내역"
-            description="기부금이 실제로 어디에 쓰였는지 (08_기부사용). 전체는 공개 회계에서 보실 수 있습니다."
+            description="기부금이 실제로 어디에 쓰였는지 (08_기부사용). 기금별 합계는 공개 회계에서 보실 수 있습니다."
             action={
               <Link href={ROUTES.ledger} className="link-ika text-sm font-semibold">
                 공개 회계 전체 보기 →

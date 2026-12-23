@@ -101,7 +101,7 @@ export default async function OpengraphImage() {
   const title = hasKorean ? ORG_NAME : ORG_NAME_EN;
   const subtitle = hasKorean ? ORG_NAME_EN : "Korean Community of Iloilo, Philippines";
   const chips = hasKorean
-    ? ["회계 전액 공개", "긴급 연락처", "한인 업소 안내"]
+    ? ["회계 공개", "긴급 연락처", "한인 업소 안내"]
     : ["Open Ledger", "Emergency Contacts", "Business Directory"];
   const host = SITE_URL.replace(/^https?:\/\//, "");
 

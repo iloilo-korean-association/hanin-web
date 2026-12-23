@@ -29,7 +29,7 @@ import { OG, OG_SIZE, loadKoreanFonts, ogFontOption } from "../../_components/og
  * ★ 숫자를 못 읽어도 카드는 나와야 한다. DB 조회가 실패하면 숫자 없이 제목만 그린다.
  * ★ 파일 규약(opengraph-image.tsx) 대신 라우트 핸들러인 이유는 sos/og/route.tsx 주석 참조.
  */
-export const alt = `${ORG_NAME} 공개 회계 — 지출 건별 전액 공개`;
+export const alt = `${ORG_NAME} 공개 회계 — 수입·지출·잔액`;
 export const size = OG_SIZE;
 
 /** 숫자가 항상 최신이어야 한다. 카드가 어제 숫자를 들고 돌아다니면 안 된다. */
@@ -82,8 +82,8 @@ export async function GET() {
   const heading = ko ? "공개 회계" : "Open Ledger";
   const org = ko ? ORG_NAME : ORG_NAME_EN;
   const tagline = ko
-    ? "지출은 건별 전액 공개 · 수입은 집계 · 영수증번호 결번 없음"
-    : "Every expense disclosed · Income aggregated · Gapless receipts";
+    ? "수입·지출·잔액 공개 · 영수증번호 결번 없음"
+    : "Income, expense and balance · Gapless receipts";
 
   const cells: { label: string; value: string; color: string }[] = t
     ? [

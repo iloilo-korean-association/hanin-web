@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: `%s | ${ORG_NAME}`,
   },
   description:
-    "필리핀 일로일로 지역 한인 커뮤니티의 공식 홈페이지입니다. 회비와 기부금 사용 내역을 건별로 전액 공개하고, 긴급 상황 연락처와 한인 업소 정보를 제공합니다.",
+    "필리핀 일로일로 지역 한인 커뮤니티의 공식 홈페이지입니다. 한인회의 수입·지출과 잔액을 공개하고, 긴급 상황 연락처와 한인 업소 정보를 제공합니다.",
   applicationName: ORG_NAME,
   keywords: [
     "일로일로 한인회",
@@ -51,13 +51,13 @@ export const metadata: Metadata = {
     siteName: ORG_NAME,
     title: `${ORG_NAME} · ${ORG_NAME_EN}`,
     description:
-      "회비와 기부금이 어디에 쓰였는지 건별로 공개합니다. 긴급 상황 연락처, 한인 업소 안내, 회원 가입.",
+      "한인회의 수입·지출과 잔액을 공개합니다. 긴급 상황 연락처, 한인 업소 안내, 회원 가입.",
     // og:image 는 src/app/opengraph-image.tsx 가 자동으로 붙인다(1200×630 동적 생성).
   },
   twitter: {
     card: "summary_large_image",
     title: `${ORG_NAME} · ${ORG_NAME_EN}`,
-    description: "회비와 기부금 사용 내역 전액 공개 · 긴급 연락처 · 업소 안내",
+    description: "수입·지출·잔액 공개 · 긴급 연락처 · 업소 안내",
   },
   robots: {
     index: true,

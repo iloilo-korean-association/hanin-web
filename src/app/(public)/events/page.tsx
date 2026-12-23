@@ -236,11 +236,11 @@ export default async function EventsPage() {
 
         <Alert tone="info" title="행사비는 어떻게 쓰이나">
           <p>
-            행사 참가비와 예산 집행 내역은 모두{" "}
+            행사비는{" "}
             <a className="link-ika" href={ROUTES.ledger}>
               공개 회계
             </a>{" "}
-            에 건별로 올라갑니다. 누가 냈는지는 공개하지 않고, 무엇에 얼마를 썼는지는 전부 공개합니다.
+            합계에 들어갑니다. 건별 수입·지출은 회원으로 로그인하시면 이름을 가린 상태로 보실 수 있습니다.
           </p>
         </Alert>
       </Stack>

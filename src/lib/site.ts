@@ -40,7 +40,7 @@ export const EMERGENCY_NUMBER = "911";
  *   공개(인증 없음)   /, /ledger, /biz, /services, /sos, /join, /donate, /events, /help,
  *                     /login, /login/forgot
  *   회원(매직링크)    /me/[token]
- *   회원(세션쿠키)    /me, /me/password, /me/card, /me/card/image(PNG)
+ *   회원(세션쿠키)    /me, /me/password, /me/ledger, /me/card, /me/card/image(PNG)
  *                                                   ← P1 비밀번호 로그인 · P3 회원증
  *   임원(세션쿠키)    /officer, /officer/login, /officer/receipt,
  *                     /officer/expense, /officer/approve, /officer/audit,
@@ -67,6 +67,8 @@ export const ROUTES = {
   /** 세션 기반 회원 홈. 매직링크 화면(/me/[token])과 같은 내용을 그린다. */
   meHome: "/me",
   mePassword: "/me/password",
+  /** 회원 전용 수입·지출 건별 내역 (이름 마스킹). 세션 로그인만 */
+  meLedger: "/me/ledger",
   /** 디지털 회원증 (P3). 인쇄용 단독 화면 */
   meCard: "/me/card",
   /** 회원증 PNG (P3 "이미지로 저장"). /me/card 와 같은 가드(세션 또는 ?token=) */
@@ -108,7 +110,7 @@ export const PUBLIC_PAGES: PublicNavItem[] = [
     labelEn: "Open Ledger",
     inNav: true,
     priority: 0.9,
-    description: "회비와 기부금이 어디에 쓰였는지 건별로 전액 공개합니다.",
+    description: "총수입·총지출과 계좌·기금 잔액을 공개합니다.",
   },
   {
     href: "/biz",
@@ -156,7 +158,7 @@ export const PUBLIC_PAGES: PublicNavItem[] = [
     labelEn: "Donate",
     inNav: false,
     priority: 0.6,
-    description: "긴급구호·장학 기금 기부. 사용 내역은 공개 회계에 전액 공개됩니다.",
+    description: "긴급구호·장학 기금 기부. 기금별 사용액은 공개 회계에 공개됩니다.",
   },
   {
     href: "/about",

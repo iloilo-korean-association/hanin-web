@@ -12,6 +12,8 @@ import { Alert } from "@/components/ui";
  *   거주 지역은 가입 때 받지 않지만 '내 정보' 에서 넣을 수 있어 [선택] 으로 옮겼다.
  *   2026-11-01 — 영문 성명(여권 영문 표기)을 [선택] 에 더했다(대표 결정 — 선택 항목). 가입 폼의
  *   선택 칸과 '내 정보' 에서 본인이 넣고, 적으면 회원증에 찍힌다. 목적 ⑤(긴급 상황 본인 확인)에도 쓰인다.
+ *   2026-12-23 — 제6항과 영문 "Publication" 을 고쳤다(대표 결정 — 건별 수입·지출은 공개 화면에서
+ *   내리고, 로그인한 회원에게 이름을 가려서 보여 준다). 옛 문구를 두면 고지가 사실과 다르다.
  *
  * 대괄호 자리(`[총무 이메일을 여기에 적으세요]` 등)는 원문이 "여기에 채워 넣으라"고
  * 지시한 **빈칸**이다. 빈칸을 그대로 두면 동의서가 성립하지 않으므로 12_임원 테이블의
@@ -84,10 +86,11 @@ function fullText(c: DpoContact): string {
 6. 공개되는 정보 / 공개되지 않는 정보
    한인회는 회계 투명성을 위해 공개 장부를 운영합니다. 그러나
    [공개하지 않음] 회원의 성명, 연락처, 이메일, 주소, 개인별 회비 납부 내역
-   [공개함]       항목별·월별 수입 "합계", 모든 지출의 건별 내역(상대방 실명 제외),
+   [공개함]       항목별·월별 수입 "합계", 월별 지출 "합계",
                   계좌·기금 잔액, 공개에 동의한 기부자의 표기명
-   즉, "누가 얼마를 냈는지"는 공개되지 않으며 "한인회가 얼마를 어디에 썼는지"는
-   전부 공개됩니다.
+   [회원에게만 공개] 로그인한 회원은 건별 수입·지출 내역(일자, 항목, 금액, 적요)을
+                  볼 수 있습니다. 개인 이름은 "김OO"처럼 가리고 회원번호는 표시하지
+                  않습니다. 회비 납부 건도 이 방식으로 포함됩니다.
 
 7. 동의를 거부할 권리와 그에 따른 불이익
    귀하는 개인정보 수집·이용에 동의하지 않을 권리가 있습니다.
@@ -145,9 +148,10 @@ national in an emergency.
 Processor: Google LLC (Google Workspace). Your data is stored on Google
 servers, which may be located outside the Philippines.
 
-Publication: our public ledger discloses every expense item by item, but
-never discloses which member paid what. Income is published only as
-aggregated totals.
+Publication: our public ledger shows only totals and balances. Members who
+sign in can see individual income and expense entries (date, category,
+amount, note), including dues payments. Personal names are masked and
+membership numbers are not shown.
 
 Your rights under RA 10173: access, correction, erasure or blocking,
 objection, data portability, damages, and to lodge a complaint with the

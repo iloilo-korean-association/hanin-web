@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     siteName: ORG_NAME,
     title: `한인회 소개 · ${ORG_NAME}`,
     description:
-      "연결·통역·동행까지. 그 이상은 하지 않습니다. 돈은 6대 불변식으로 다루고 전액 공개합니다.",
+      "연결·통역·동행까지. 그 이상은 하지 않습니다. 돈은 6대 불변식으로 다루고 수입·지출을 공개합니다.",
     // ★ 페이지에서 openGraph 를 정의하면 루트의 og:image 가 통째로 사라진다(curl 로 확인).
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${ORG_NAME} 소개` }],
   },
@@ -56,7 +56,7 @@ const INVARIANTS: { id: string; title: string; body: string; how: string }[] = [
     id: "I1",
     title: "거래는 삭제되지 않는다",
     body: "확정된 거래는 어떤 경우에도 지우거나 덮어쓸 수 없습니다. 오류가 났을 때는 무효(VOID) 표시를 남기거나, 금액이 같고 부호가 반대인 정정 거래를 새로 만들어 상쇄합니다.",
-    how: "시스템에 삭제 기능 자체가 없습니다. 공개 회계에서 무효 거래는 취소선과 무효 사유가 함께 보입니다.",
+    how: "시스템에 삭제 기능 자체가 없습니다. 회원 전용 수입·지출 내역에서 무효 거래는 취소선과 무효 사유가 함께 보입니다.",
   },
   {
     id: "I2",

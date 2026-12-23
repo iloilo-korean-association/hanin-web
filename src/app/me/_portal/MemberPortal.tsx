@@ -251,6 +251,9 @@ export async function MemberPortal({
                 있습니다.
               </p>
               <span className="flex shrink-0 flex-wrap gap-2 no-print">
+                <LinkButton href={ROUTES.meLedger} size="sm" variant="primary">
+                  수입·지출 내역
+                </LinkButton>
                 <LinkButton href={ROUTES.mePassword} size="sm" variant="secondary">
                   비밀번호 변경
                 </LinkButton>
@@ -650,11 +653,11 @@ export async function MemberPortal({
                 )에게 알려 주십시오.
               </p>
               <p className="text-ink-soft">
-                한인회가 돈을 어디에 썼는지는{" "}
-                <Link href={ROUTES.ledger} className="link-ika">
-                  공개 회계
+                한인회의 수입과 지출은{" "}
+                <Link href={ROUTES.meLedger} className="link-ika">
+                  수입·지출 내역
                 </Link>{" "}
-                에서 건별로 전액 보실 수 있습니다. 누가 얼마를 냈는지는 공개하지 않습니다.
+                에서 건별로 보실 수 있습니다(회원 로그인 필요). 개인 이름은 가려서 표시합니다.
               </p>
             </div>
           </CardBody>

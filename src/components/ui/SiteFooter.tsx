@@ -56,8 +56,8 @@ export function SiteFooter() {
           <div>
             <p className="mb-2 text-sm font-semibold text-ink-muted">개인정보</p>
             <p className="text-sm text-ink-muted">
-              이 사이트의 공개 화면에는 <b>회원 실명이 표시되지 않습니다.</b> 수입은 집계로만
-              공개하고, 지출은 건별로 전액 공개합니다. 여권번호·ACR I-Card·주민등록번호는
+              이 사이트의 공개 화면에는 <b>회원 실명이 표시되지 않습니다.</b> 수입·지출은 합계로
+              공개하고, 건별 내역은 로그인한 회원에게 이름을 가려서 보여 드립니다. 여권번호·ACR I-Card·주민등록번호는
               수집하지 않습니다.
             </p>
             <p className="mt-2 text-xs text-ink-faint">
@@ -67,7 +67,7 @@ export function SiteFooter() {
         </div>
 
         <p className="mt-8 border-t border-line-soft pt-4 text-sm text-ink-faint">
-          © {year} {ORG_NAME}. 회계 내역은 누구나 열람할 수 있습니다 —{" "}
+          © {year} {ORG_NAME}. 수입·지출 합계는 누구나 열람할 수 있습니다 —{" "}
           <Link href={ROUTES.ledger} className="link-ika">
             공개 회계
           </Link>

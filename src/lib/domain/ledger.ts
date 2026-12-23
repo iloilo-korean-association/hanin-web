@@ -14,7 +14,8 @@ import { wasEdited } from "./direct-entry";
  *   → 서버 컴포넌트에서 findMany 로 읽어 그대로 넘기면 된다. 테스트도 그냥 된다.
  *
  * ★ 공개 범위 규칙 (필리핀 DPA RA10173 + 한국 PIPA)
- *   · 지출은 건별 전액 공개 (일자·과목·금액·수취인·적요·증빙유무·이해관계자배지)
+ *   · 공개 화면(/ledger)은 합계·잔액만. 건별 목록은 회원 전용(/me/ledger, memberLedger.ts)이다
+ *     (대표 결정 2026-12-23). 아래 expenses 는 건수 계산에만 쓰고 공개 화면에 그리지 마라.
  *   · **수입은 집계만.** 누가 얼마 냈는지 실명 공개 금지 — 미납자 낙인 + 법 위반 소지.
  *   → buildPublicLedger 는 수입 건별 목록을 **만들지 않는다.** 만들지 마라.
  */
@@ -359,7 +360,7 @@ export function buildPublicLedger(
       continue;
     }
 
-    // ---- 지출: 건별 전액 공개 ----
+    // ---- 지출 목록 (공개 화면에는 그리지 않는다) ----
     const cat = catMap.get(t.categoryCode);
     const memoSrc = String(t.memo ?? "");
     expenses.push({
